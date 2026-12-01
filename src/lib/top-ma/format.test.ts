@@ -1,6 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { fitFontSize, geniusPhotoUrls, posterMonth, posterName, posterOffice } from "./format.ts";
+import { fitFontSize, geniusPhotoUrls, officeLabel, posterMonth, posterName, posterOffice } from "./format.ts";
+
+test("nama kantor poster Top 5 Office tanpa REMAX", () => {
+  assert.equal(officeLabel("PREMIER"), "Premier");
+  assert.equal(officeLabel("GREEN_HOUSE"), "Green House");
+  assert.equal(officeLabel("_360"), "360");
+  assert.equal(officeLabel("MURYO PALEM"), "Muryo Palem");
+});
 
 test("teks bulan poster", () => {
   assert.equal(posterMonth(10, 2026), "OKTOBER 2026");

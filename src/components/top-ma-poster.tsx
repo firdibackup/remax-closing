@@ -22,7 +22,7 @@ const MAX_TEXT = 60;
 const DEBOUNCE_MS = 600;
 const PREVIEW_W = 1000;
 // Kotak-kotak hangat supaya bagian transparan foto kelihatan.
-const CHECKER: CSSProperties = { background: "repeating-conic-gradient(#EADFC4 0 25%, #FBF7EC 0 50%) 0 0 / 12px 12px" };
+export const CHECKER: CSSProperties = { background: "repeating-conic-gradient(#EADFC4 0 25%, #FBF7EC 0 50%) 0 0 / 12px 12px" };
 const smBtn = `${btnCls} !px-2.5 !py-1 !text-[12.5px]`;
 const xsBtn = `${btnCls} !px-2 !py-0.5 !text-[12px]`;
 
@@ -151,7 +151,7 @@ export function PosterEditor({ template, entries, filters, label, nextHref, prev
 }
 
 // Gambar pratinjau dengan status memuat. key = src, jadi status otomatis mulai ulang tiap src berubah.
-function Preview({ src, alt, ratio, pendingEdit, onRetry }: { src: string; alt: string; ratio: string; pendingEdit: boolean; onRetry: () => void }) {
+export function Preview({ src, alt, ratio, pendingEdit, onRetry }: { src: string; alt: string; ratio: string; pendingEdit: boolean; onRetry: () => void }) {
   const [state, setState] = useState<"loading" | "ok" | "error">("loading");
   const loading = state === "loading" || pendingEdit;
   return (

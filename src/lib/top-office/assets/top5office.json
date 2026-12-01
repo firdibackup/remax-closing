@@ -1,0 +1,247 @@
+{
+ "canvas": {
+  "width": 7219,
+  "height": 3748,
+  "unit": "px"
+ },
+ "background": "assets/backgrounds/top5office_bg.jpg",
+ "month": {
+  "x": 3636,
+  "y": 993,
+  "anchor": "middle",
+  "fontSize": 95.7,
+  "maxWidth": 960,
+  "color": "#FFFFFF",
+  "font": "Montserrat",
+  "weight": 400,
+  "letterSpacing": 8
+ },
+ "slots": [
+  {
+   "rank": 1,
+   "type": "panel",
+   "photo": {
+    "x": 3012.5,
+    "y": 1228,
+    "w": 1300,
+    "h": 1700
+   },
+   "clip": {
+    "x": 0,
+    "y": 0,
+    "w": 7219,
+    "h": 3080.0
+   },
+   "fade": {
+    "y0": 1958,
+    "y1": 3080.0,
+    "minOpacity": 0.45
+   },
+   "medal": {
+    "href": "assets/medals/office_medal_1.png",
+    "x": 2865,
+    "y": 1748,
+    "w": 392,
+    "h": 502
+   },
+   "plate": {
+    "href": "assets/plates/office_plate_1.png",
+    "x": 3110,
+    "y": 2895,
+    "w": 1099,
+    "h": 370
+   },
+   "office": {
+    "x": 3323,
+    "y": 3208,
+    "anchor": "start",
+    "fontSize": 116.3,
+    "maxWidth": 846,
+    "color": "#FFFFFF",
+    "font": "Arimo",
+    "weight": 700
+   }
+  },
+  {
+   "rank": 2,
+   "type": "panel",
+   "photo": {
+    "x": 1652.5,
+    "y": 1560,
+    "w": 1100,
+    "h": 1450
+   },
+   "clip": {
+    "x": 0,
+    "y": 0,
+    "w": 7219,
+    "h": 2982.0
+   },
+   "fade": {
+    "y0": 2220,
+    "y1": 2982.0,
+    "minOpacity": 0.45
+   },
+   "medal": {
+    "href": "assets/medals/office_medal_2.png",
+    "x": 1548,
+    "y": 1890,
+    "w": 323,
+    "h": 411
+   },
+   "plate": {
+    "href": "assets/plates/office_plate_2.png",
+    "x": 1749,
+    "y": 2830,
+    "w": 907,
+    "h": 304
+   },
+   "office": {
+    "x": 1945,
+    "y": 3077,
+    "anchor": "start",
+    "fontSize": 91.6,
+    "maxWidth": 671,
+    "color": "#FFFFFF",
+    "font": "Arimo",
+    "weight": 700
+   }
+  },
+  {
+   "rank": 3,
+   "type": "panel",
+   "photo": {
+    "x": 4523.5,
+    "y": 1560,
+    "w": 1100,
+    "h": 1450
+   },
+   "clip": {
+    "x": 0,
+    "y": 0,
+    "w": 7219,
+    "h": 2982.0
+   },
+   "fade": {
+    "y0": 2220,
+    "y1": 2982.0,
+    "minOpacity": 0.45
+   },
+   "medal": {
+    "href": "assets/medals/office_medal_3.png",
+    "x": 4420,
+    "y": 1890,
+    "w": 322,
+    "h": 411
+   },
+   "plate": {
+    "href": "assets/plates/office_plate_3.png",
+    "x": 4620,
+    "y": 2830,
+    "w": 907,
+    "h": 304
+   },
+   "office": {
+    "x": 4816,
+    "y": 3078,
+    "anchor": "start",
+    "fontSize": 91.6,
+    "maxWidth": 671,
+    "color": "#FFFFFF",
+    "font": "Arimo",
+    "weight": 700
+   }
+  },
+  {
+   "rank": 4,
+   "type": "panel",
+   "photo": {
+    "x": 360.5,
+    "y": 1769,
+    "w": 1100,
+    "h": 1450
+   },
+   "clip": {
+    "x": 0,
+    "y": 0,
+    "w": 7219,
+    "h": 3190.5
+   },
+   "fade": {
+    "y0": 2429,
+    "y1": 3190.5,
+    "minOpacity": 0.45
+   },
+   "medal": {
+    "href": "assets/medals/office_medal_4.png",
+    "x": 256,
+    "y": 2098,
+    "w": 323,
+    "h": 412
+   },
+   "plate": {
+    "href": "assets/plates/office_plate_4.png",
+    "x": 457,
+    "y": 3039,
+    "w": 907,
+    "h": 303
+   },
+   "office": {
+    "x": 653,
+    "y": 3287,
+    "anchor": "start",
+    "fontSize": 91.6,
+    "maxWidth": 671,
+    "color": "#FFFFFF",
+    "font": "Arimo",
+    "weight": 700
+   }
+  },
+  {
+   "rank": 5,
+   "type": "panel",
+   "photo": {
+    "x": 5815.5,
+    "y": 1769,
+    "w": 1100,
+    "h": 1450
+   },
+   "clip": {
+    "x": 0,
+    "y": 0,
+    "w": 7219,
+    "h": 3188.0
+   },
+   "fade": {
+    "y0": 2429,
+    "y1": 3188.0,
+    "minOpacity": 0.45
+   },
+   "medal": {
+    "href": "assets/medals/office_medal_5.png",
+    "x": 5711,
+    "y": 2098,
+    "w": 323,
+    "h": 412
+   },
+   "plate": {
+    "href": "assets/plates/office_plate_5.png",
+    "x": 5912,
+    "y": 3034,
+    "w": 907,
+    "h": 308
+   },
+   "office": {
+    "x": 6108,
+    "y": 3285,
+    "anchor": "start",
+    "fontSize": 91.6,
+    "maxWidth": 671,
+    "color": "#FFFFFF",
+    "font": "Arimo",
+    "weight": 700
+   }
+  }
+ ],
+ "notes": "Logo RE/MAX sudah menyatu di gambar plat; yang diisi hanya nama kantor (rata kiri, sejajar logo)."
+}
