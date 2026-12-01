@@ -60,7 +60,7 @@ export default async function GcPage({ searchParams }: Props) {
             <tbody>
               {offices.map((o) => (
                 <tr key={o.induk}>
-                  <td className="sticky1 font-semibold"><Link href={`/data?${new URLSearchParams({ tahun: String(year), ind: o.induk })}`} className="text-[var(--ink)] no-underline hover:underline">{o.induk}</Link></td>
+                  <td className="sticky1 whitespace-nowrap font-semibold"><Link href={`/data?${new URLSearchParams({ tahun: String(year), ind: o.induk })}`} className="text-[var(--ink)] no-underline hover:underline">{o.induk}</Link></td>
                   <td>{activeInduk.has(o.induk) ? <Badge tone="green">Aktif</Badge> : <Badge>Tutup</Badge>}</td>
                   {o.series.map((v, i) => {
                     const k = v / max;

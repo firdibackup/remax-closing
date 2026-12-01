@@ -80,7 +80,9 @@ h1, h2 {
   .t { font-size: 9px; }
   .t th, .t td, .sticky1 { position: static !important; }
 }
-.t { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; }
+/* Card memakai overflow-wrap:anywhere supaya teks tidak keluar kartu; di tabel itu membuat kolom menyempit sampai kata
+   terpotong ("BLES|SING"). Tabel sudah di dalam .tw yang bisa digeser, jadi kata dibiarkan utuh. */
+.t { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; overflow-wrap: normal; }
 .t th { position: sticky; top: 0; z-index: 1; background: #fafbfc; color: var(--muted); font-weight: 600; font-size: 12px; text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
 .t td { padding: 10px 12px; border-bottom: 1px solid var(--line-2); vertical-align: top; }
 .t tbody tr:hover td { background: #fafbfc; }
