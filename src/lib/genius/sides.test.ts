@@ -1,6 +1,15 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { agentGroups } from "./sides.ts";
+import { agentGroups, isCobrokeType } from "./sides.ts";
+
+test("closingType: non_co_broking = Solo, co_broking (juga dalam daftar berkoma) = Cobroke (C26F21058/0058)", () => {
+  assert.equal(isCobrokeType("non_co_broking"), false);
+  assert.equal(isCobrokeType("co_broking"), true);
+  assert.equal(isCobrokeType("co_listing,co_broking"), true);
+  assert.equal(isCobrokeType("co_broking, co_listing"), true);
+  assert.equal(isCobrokeType(null), false);
+  assert.equal(isCobrokeType(""), false);
+});
 
 // agentKey = agen REMAX + kantornya; null = pihak luar (EXTERNAL).
 const side = (kind: "listing" | "selling" | "co_listing" | "co_selling", agentKey: string | null) => ({ kind, agentKey });

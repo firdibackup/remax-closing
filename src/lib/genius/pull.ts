@@ -3,7 +3,7 @@ import "server-only";
 import { findClosingByCode } from "@/lib/genius/client";
 import type { GeniusClosing, GeniusClosingPerson } from "@/lib/genius/types";
 import { calcAmounts } from "@/lib/closing/calc";
-import { agentGroups } from "@/lib/genius/sides";
+import { agentGroups, isCobrokeType } from "@/lib/genius/sides";
 import { supabaseClosingAdmin } from "@/lib/supabase/client";
 
 // Pratinjau Input Closing (PLAN §3.4, §3.5a, §5). Tidak menulis apa pun ke database.
@@ -191,7 +191,7 @@ export async function buildClosingPreview(closingCode: string, ctx: Context): Pr
   const dpp = num(c.dppAmount);
   const resolved = sidesOf(c).map((s) => resolve(s, ctx, closingCode, iso));
   const holds = resolved.flatMap((r) => (r.hold ? [r.hold] : []));
-  const cobroke = (c.closingType ?? "").includes("co_broking") || resolved.some((r) => r.side.person.type === "EXTERNAL");
+  const cobroke = isCobrokeType(c.closingType) || resolved.some((r) => r.side.person.type === "EXTERNAL");
   const invoices = (c.invoice ?? []).filter((v) => !v.canceledAt);
   const invoiceRows = invoices.map((v) => ({ number: v.invoiceNumber, amount: num(v.amount), phase: v.phase ?? null, totalPhase: v.totalPhase ?? null, percentage: v.percentage ?? null }));
 

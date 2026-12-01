@@ -9,6 +9,12 @@ export function lslOf(kinds: SideKind[]): "L" | "S" | "LS" {
   return listing && selling ? "LS" : listing ? "L" : "S";
 }
 
+// closingType Genius: "co_broking" | "non_co_broking", kadang daftar berkoma ("co_broking,co_listing").
+// Cocokkan per token: "non_co_broking" mengandung teks "co_broking" tapi artinya solo (C26F21058/0058).
+export function isCobrokeType(closingType: string | null | undefined): boolean {
+  return (closingType ?? "").split(",").some((t) => t.trim() === "co_broking");
+}
+
 // other = sisi pertama milik agen lain atau pihak luar (dipakai untuk kolom Kantor/MA Cobroke).
 export function agentGroups<T extends { kind: SideKind; agentKey: string | null }>(sides: T[]): AgentGroup<T>[] {
   const keys = [...new Set(sides.flatMap((s) => (s.agentKey ? [s.agentKey] : [])))];
