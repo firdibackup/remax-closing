@@ -10,6 +10,7 @@ import { loadPeriods } from "@/lib/closing/period-data";
 import { fetchActiveLines } from "@/lib/supabase/fetch-lines";
 import { readKomisiRows } from "@/lib/closing/xlsx";
 import { suggestAgents } from "@/lib/closing/name-match";
+import { crossPeriodDuplicates, type SavedLine } from "@/lib/closing/excel-dup";
 
 // Upload file template kantor (PLAN §9 no. 9): baca → pratinjau + cek → Simpan ke Laporan Bulanan (source=excel).
 // File-nya sendiri tidak disimpan; hanya baris hasil baca. Komisi dihitung ulang dengan tarif kantor di master;
@@ -19,6 +20,7 @@ import { suggestAgents } from "@/lib/closing/name-match";
 
 const MAX_BYTES = 5 * 1024 * 1024;
 const TOLERANCE = 2;
+const DUP_WINDOW_MONTHS = 3;
 const UUID = /^[0-9a-f-]{36}$/i;
 
 export type Level = "amber" | "blue" | "red";
@@ -196,6 +198,30 @@ export async function readExcel(_: ReadResult, fd: FormData): Promise<ReadResult
     issues.push({ lv: "amber", t: `Total komisi file ${rp(fileTotals.komisi)} beda ${rp(Math.abs(system.komisi - fileTotals.komisi))} dengan data sistem ${rp(system.komisi)} (${system.rows} baris).` });
   }
 
+  // Transaksi yang sama mungkin sudah tercatat di bulan lain (mis. co-broke yang diinput kantor lain lewat Closing ID).
+  let dupRows = 0;
+  const agentIdsInFile = [...new Set(agentIds.filter((x): x is string => !!x))];
+  if (period && agentIdsInFile.length) {
+    const { data, error } = await db.from("commission_lines")
+      .select("agent_id,tanggal_transaksi,komisi_gross,closing_code,invoice_number,source,periods!period_id(year,month)")
+      .eq("cabang_id", office.id).is("batal_at", null).neq("period_id", period.id).in("agent_id", agentIdsInFile).limit(5000);
+    if (error) return failed(`Gagal cek data bulan lain: ${error.message}`);
+    type Row = Omit<SavedLine, "year" | "month"> & { periods: { year: number; month: number } | null };
+    // Hanya ±3 bulan dari periode upload, supaya komisi bulat yang sama di bulan jauh tidak ikut tertandai.
+    const near = (p: { year: number; month: number }) => Math.abs((p.year - period.year) * 12 + p.month - period.month) <= DUP_WINDOW_MONTHS;
+    const saved = ((data ?? []) as unknown as Row[]).flatMap(({ periods: p, ...l }) => (p && near(p) ? [{ ...l, year: p.year, month: p.month }] : []));
+    const hits = crossPeriodDuplicates(lines.map((l, i) => ({ row: i, agent_id: agentIds[i], tanggal: l.tanggal, komisi: l.komisi })), saved);
+    for (const h of hits) {
+      const ref = [h.line.closing_code, h.line.invoice_number].filter(Boolean).join(" · ");
+      lines[h.row].warns.push(`Kemungkinan sudah tercatat di ${label(h.line)} (${SOURCE_LABEL[h.line.source] ?? h.line.source}${ref ? `: ${ref}` : ""}): ${h.by === "tanggal" ? "agen dan tanggal transaksi sama" : `agen dan komisi ${rp(Number(h.line.komisi_gross))} sama`}.`);
+    }
+    dupRows = new Set(hits.map((h) => h.row)).size;
+    if (dupRows) {
+      const months = [...new Set(hits.map((h) => label(h.line)))].join(", ");
+      issues.unshift({ lv: "red", t: `${dupRows} baris kemungkinan sudah tercatat untuk ${office.cabang_name} di ${months}, misalnya co-broke yang sudah diinput kantor lain lewat Closing ID. Cek peringatan per baris; kalau sama, hapus baris itu dari file supaya tidak terhitung dobel.` });
+    }
+  }
+
   const excelRows = system?.bySource.excel ?? 0;
   const otherRows = (system?.rows ?? 0) - excelRows;
   // Komisi wajib masuk ke agen yang benar: satu nama MA saja yang belum cocok → seluruh file belum bisa disimpan.
@@ -217,7 +243,7 @@ export async function readExcel(_: ReadResult, fd: FormData): Promise<ReadResult
     fileName: file.name, officeName: office.cabang_name, officeKategori: office.kategori,
     periodLabel: period ? label(period) : undefined, periodState: period ? periodState(period as PeriodLike) : undefined, periodId: period?.id,
     meta: { company: meta.company, office: meta.office, title: meta.title, royalty: parsed.rates.royalty, ssdf: parsed.rates.ssdf, kategori: fileKat },
-    issues, lines, file: fileTotals, system, saveBlock, needsConfirm: otherRows > 0, replaces: excelRows, officeId: office.id,
+    issues, lines, file: fileTotals, system, saveBlock, needsConfirm: otherRows > 0 || dupRows > 0, replaces: excelRows, officeId: office.id,
     ...(unmatched.length ? {
       agentChoices: agentList.filter((x) => x.status === "aktif").map(choiceOf)
         .sort((x, y) => Number(y.local) - Number(x.local) || x.name.localeCompare(y.name)),
@@ -228,6 +254,7 @@ export async function readExcel(_: ReadResult, fd: FormData): Promise<ReadResult
   // --- Simpan ke Laporan Bulanan ---
   if (saveBlock || !period) return { ...result, ok: false, message: saveBlock ?? "Periode belum dipilih." };
   if (otherRows > 0 && fd.get("confirm_dup") !== "on") return { ...result, ok: false, message: "Centang konfirmasi dulu: periode ini sudah punya data dari sumber lain." };
+  if (dupRows > 0 && fd.get("confirm_dup") !== "on") return { ...result, ok: false, message: "Centang konfirmasi dulu: ada baris yang kemungkinan sudah tercatat di bulan lain." };
   const insert = rows.map((r, i) => {
     const amounts = calcAmounts(r.komisi_gross, royaltyRate, ssdfRate);
     return {
@@ -249,7 +276,7 @@ export async function readExcel(_: ReadResult, fd: FormData): Promise<ReadResult
     .eq("source", "excel").eq("cabang_id", office.id).eq("period_id", period.id).is("batal_at", null)
     .not("id", "in", `(${newIds.join(",")})`).select("id");
   if (rErr) return { ...result, ok: false, message: `Baris baru tersimpan, tetapi upload lama gagal dibatalkan: ${rErr.message}. Batalkan manual di Laporan Bulanan.` };
-  await audit("upload_excel", "commission_lines", office.id, { file: file.name, period_id: period.id, lines: newIds.length, replaced: (replaced ?? []).length, confirm_dup: otherRows > 0 });
+  await audit("upload_excel", "commission_lines", office.id, { file: file.name, period_id: period.id, lines: newIds.length, replaced: (replaced ?? []).length, confirm_dup: otherRows > 0 || dupRows > 0, dobel_bulan_lain: dupRows });
   refreshAll();
   const replacedMsg = replaced?.length ? ` ${replaced.length} baris upload sebelumnya dibatalkan.` : "";
   return { ...result, saved: true, saveBlock: "Sudah tersimpan.", message: `${newIds.length} baris ${office.cabang_name} tersimpan ke Laporan Bulanan ${label(period)}.${replacedMsg}` };
