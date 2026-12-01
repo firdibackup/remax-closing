@@ -28,6 +28,7 @@ const NAV: { group: string; items: NavItem[] }[] = [
       { href: "/gc", label: "GC Office", icon: "gc", ready: true },
       { href: "/top-ma", label: "Top MA", icon: "top", ready: true },
       { href: "/top-office", label: "Top Office", icon: "office", ready: true },
+      { href: "/llc", label: "Laporan REMAX LLC", icon: "upload", ready: true },
     ],
   },
   {
