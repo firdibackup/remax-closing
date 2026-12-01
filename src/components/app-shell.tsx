@@ -27,6 +27,7 @@ const NAV: { group: string; items: NavItem[] }[] = [
       { href: "/data", label: "Data Tahunan", icon: "data", ready: true },
       { href: "/gc", label: "GC Office", icon: "gc", ready: true },
       { href: "/top-ma", label: "Top MA", icon: "top", ready: true },
+      { href: "/top-office", label: "Top Office", icon: "office", ready: true },
     ],
   },
   {
@@ -49,6 +50,7 @@ const ICONS = {
   data: "M3 5h18v14H3zM3 10h18M3 15h18M9 5v14",
   gc: "M4 20V10M10 20V4M16 20v-7M22 20H2",
   top: "M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3",
+  office: "M4 21V4h10v17M14 9h6v12M2 21h20M7 8h4M7 12h4M7 16h4M17 13h1M17 17h1",
   period: "M4 5h16v16H4zM4 10h16M9 3v4M15 3v4",
   yearly: "M4 5h16v15H4zM4 10h16M9 3v4M15 3v4M12 13v5M9.5 15.5 12 13l2.5 2.5",
   verify: "M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6zM9 12l2 2 4-4",

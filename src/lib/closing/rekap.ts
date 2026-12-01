@@ -25,7 +25,21 @@ export function gcByInduk(rows: RekapLine[]): GcRow[] {
   return [...by.entries()].map(([induk, series]) => ({ induk, series, total: series.reduce((a, b) => a + b, 0) })).sort((a, b) => a.induk.localeCompare(b.induk));
 }
 
-export type MaRow = { key: string; induk: string; ma: string; agentId: string | null; gc: number; count: number; allOffices: number };
+export type OfficeRank = { induk: string; gc: number; count: number };
+
+// Top Office: Σ komisi per office induk untuk satu bulan (month 0 = YTD), GC terbesar dulu; office tanpa GC tidak ikut.
+export function rankOffice(rows: RekapLine[], month: number): OfficeRank[] {
+  const by = new Map<string, OfficeRank>();
+  for (const r of rows) {
+    if (!r.periods?.month || (month && r.periods.month !== month)) continue;
+    const induk = r.offices?.induk_name ?? "?";
+    const cur = by.get(induk) ?? { induk, gc: 0, count: 0 };
+    by.set(induk, { ...cur, gc: cur.gc + gcOf(r), count: cur.count + 1 });
+  }
+  return [...by.values()].filter((x) => x.gc > 0).sort((a, b) => b.gc - a.gc || a.induk.localeCompare(b.induk));
+}
+
+export type MaRow ={ key: string; induk: string; ma: string; agentId: string | null; gc: number; count: number; allOffices: number };
 
 // Satu baris per (office induk, MA). MA dikenali lewat agent_id; baris tanpa agent_id lewat nama (huruf besar, tanpa spasi tepi).
 // allOffices = total GC agen yang sama di semua office (untuk agen pindah kantor).

@@ -19,9 +19,11 @@ export const posterName = (masterName: string) => titleCase(masterName);
 
 // Kantor di poster: "REMAX " + office induk. GREEN_HOUSE → Green House, _360 → 360.
 export function posterOffice(induk: string): string {
-  const words = induk.replace(/_/g, " ").trim();
-  return `REMAX ${titleCase(words)}`.trim();
+  return `REMAX ${officeLabel(induk)}`.trim();
 }
+
+// Nama kantor di poster Top 5 Office: tanpa "REMAX" (logo sudah di plat). GREEN_HOUSE → Green House, _360 → 360.
+export const officeLabel = (induk: string) => titleCase(induk.replace(/_/g, " "));
 
 // Ukuran font supaya teks tidak melebihi lebar maksimal (aturan template: kecilkan sampai muat, tidak pernah diperbesar).
 // widthAt(size) = lebar teks pada ukuran itu; lebar teks sebanding dengan ukuran font.
