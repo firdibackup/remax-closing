@@ -4,6 +4,7 @@ import { DownloadButton, NavForm, NavSubmit } from "@/components/pending";
 import Link from "next/link";
 import { AutoSubmitSelect } from "@/components/auto-submit-select";
 import { loadYear, monthsOfYear } from "@/lib/closing/period-data";
+import { DATA_COLUMNS, parseSort, sortDataRows } from "@/lib/closing/data-sort";
 
 // Data Tahunan (sheet "<tahun>" di Master Data): baris komisi per transaksi satu tahun, filter bulan / office / cari. Tampilan v8.
 export const dynamic = "force-dynamic";
@@ -11,29 +12,33 @@ export const dynamic = "force-dynamic";
 const PAGE_ROWS = 100;
 const n = (v: number | string) => fmt(Number(v) || 0);
 
-type Props = { searchParams: Promise<{ tahun?: string; bulan?: string; ind?: string; src?: string; q?: string; page?: string }> };
+type Props = { searchParams: Promise<{ tahun?: string; bulan?: string; ind?: string; src?: string; q?: string; page?: string; sort?: string; dir?: string }> };
 
 export default async function DataPage({ searchParams }: Props) {
-  const { tahun, bulan, ind, src, q, page } = await searchParams;
+  const { tahun, bulan, ind, src, q, page, sort, dir } = await searchParams;
   const pageNo = Math.max(1, Number(page) || 1);
   const { periods, years, year } = await loadYear(tahun);
   const all = await fetchActiveLines(year);
   const months = monthsOfYear(periods, all, year);
   const month = months.includes(Number(bulan)) ? Number(bulan) : 0;
   const inds = [...new Set(all.map((r) => r.offices?.induk_name ?? ""))].filter(Boolean).sort();
-  const rows = filterDataRows(all, { month, ind, src, q });
+  const sorted = parseSort(sort, dir);
+  const rows = sortDataRows(filterDataRows(all, { month, ind, src, q }), sorted);
   const total = rows.reduce((acc, r) => acc + (Number(r.komisi_gross) || 0), 0);
   const pages = Math.max(1, Math.ceil(rows.length / PAGE_ROWS));
   const view = rows.slice((pageNo - 1) * PAGE_ROWS, pageNo * PAGE_ROWS);
   const params = { tahun: String(year), ...(month ? { bulan: String(month) } : {}), ...(ind ? { ind } : {}), ...(src ? { src } : {}), ...(q ? { q } : {}) };
-  const link = (p: number) => `/data?${new URLSearchParams({ ...params, page: String(p) })}`;
-  const exportHref = `/data/export?${new URLSearchParams(params)}`;
+  const sortParams: Record<string, string> = sorted ? { sort: sorted.sort, dir: sorted.dir } : {};
+  const link = (p: number) => `/data?${new URLSearchParams({ ...params, ...sortParams, page: String(p) })}`;
+  // Ekspor mengikuti filter dan urutan yang sedang tampil.
+  const exportHref = `/data/export?${new URLSearchParams({ ...params, ...sortParams })}`;
 
   return (
     <main className="mx-auto max-w-[1400px] p-6">
       <PageHeader eyebrow="Laporan · master" title={`Data ${year}`} desc={`Setara sheet “${year}” di Master Data. Baris hasil impor tidak punya Closing/Invoice ID; baris baru dari input Genius & Excel menyimpan Closing ID & Invoice ID.`} actions={<DownloadButton href={exportHref} className={btnCls} />} />
       <Card className="mb-4 p-4">
         <NavForm action="/data" className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-[auto_1fr_1fr_1fr_2fr_auto]">
+          {sorted ? <><input type="hidden" name="sort" value={sorted.sort} /><input type="hidden" name="dir" value={sorted.dir} /></> : null}
           <AutoSubmitSelect name="tahun" defaultValue={String(year)} className={`${selectCls} w-full`} aria-label="Tahun">
             {years.map((y) => <option key={y} value={y}>{y}</option>)}
           </AutoSubmitSelect>
@@ -59,9 +64,19 @@ export default async function DataPage({ searchParams }: Props) {
           <table className="t">
             <thead>
               <tr>
-                <th>Month</th><th>Office</th><th>REMAX</th><th>Closing ID</th><th>Invoice ID</th><th>Bayar Via</th><th className="num">Plafond</th><th>COMM/RES</th><th>Solo/Cobroke</th><th>P/S/R</th><th>L/S/LS</th><th>MA</th>
-                <th className="num">Transaksi</th><th className="num">Total Komisi</th><th className="num">Royalti</th><th className="num">PPN</th><th className="num">SSDF</th><th className="num">PPN</th>
-                <th className="num">PPh Royalti</th><th className="num">PPh SSDF</th><th className="num">ke RMI</th><th className="num">Net Komisi</th><th>Alamat</th><th>Kantor Cobroke</th><th>MA Cobroke</th><th>Sumber</th>
+                {DATA_COLUMNS.map((c) => {
+                  const on = sorted?.sort === c.key;
+                  // Klik: naik → turun → urutan awal.
+                  const next: Record<string, string> = !on ? { sort: c.key, dir: "asc" } : sorted.dir === "asc" ? { sort: c.key, dir: "desc" } : {};
+                  return (
+                    <th key={c.key} className={c.num ? "num" : undefined} aria-sort={on ? (sorted.dir === "asc" ? "ascending" : "descending") : undefined}>
+                      <Link href={`/data?${new URLSearchParams({ ...params, ...next })}`} scroll={false} title={on ? (sorted.dir === "asc" ? "Urut turun" : "Kembali ke urutan awal") : "Urut naik"}
+                        className={`inline-flex items-center gap-1 no-underline ${on ? "text-[var(--ink)]" : "text-inherit hover:text-[var(--ink)]"}`}>
+                        {c.label}<span aria-hidden className={on ? "" : "opacity-30"}>{on ? (sorted.dir === "asc" ? "▲" : "▼") : "↕"}</span>
+                      </Link>
+                    </th>
+                  );
+                })}
               </tr>
             </thead>
             <tbody>
