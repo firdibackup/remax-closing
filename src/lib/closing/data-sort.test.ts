@@ -1,0 +1,24 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { DATA_COLUMNS, parseSort, sortDataRows } from "./data-sort.ts";
+import type { LineRow } from "@/lib/supabase/fetch-lines";
+
+const row = (id: string, month: number, induk: string, komisi: number | null, ma: string | null) =>
+  ({ id, periods: { id: "p", month, year: 2026, status: "open" }, offices: { induk_name: induk, cabang_name: induk }, komisi_gross: komisi, ma_name: ma }) as unknown as LineRow;
+const rows = [row("a", 10, "EAGLE", 500, "budi"), row("b", 2, "_360", null, "Ani"), row("c", 10, "ALPHA", 2_000, null), row("d", 9, "eagle 2", 500, "Citra")];
+const ids = (xs: LineRow[]) => xs.map((r) => r.id).join("");
+
+test("urut per kolom, naik/turun; kosong selalu di bawah; stabil", () => {
+  assert.equal(ids(sortDataRows(rows, parseSort("month", "asc"))), "bdac");
+  assert.equal(ids(sortDataRows(rows, parseSort("month", "desc"))), "acdb");
+  assert.equal(ids(sortDataRows(rows, parseSort("komisi", "desc"))), "cadb");
+  assert.equal(ids(sortDataRows(rows, parseSort("komisi", "asc"))), "adcb");
+  assert.equal(ids(sortDataRows(rows, parseSort("ma", "asc"))), "badc"); // huruf besar/kecil tidak berpengaruh
+  assert.equal(ids(sortDataRows(rows, parseSort("office", "asc"))), "bcad");
+});
+
+test("kolom tidak dikenal = urutan asal; semua kolom tabel punya kunci unik", () => {
+  assert.equal(parseSort("hapus", "asc"), null);
+  assert.equal(ids(sortDataRows(rows, parseSort("x", "desc"))), "abcd");
+  assert.equal(new Set(DATA_COLUMNS.map((c) => c.key)).size, 26);
+});
