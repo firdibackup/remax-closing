@@ -2,9 +2,9 @@ import { BULAN } from "@/components/ui";
 import { fetchActiveLines, filterDataRows } from "@/lib/supabase/fetch-lines";
 import { dataYearWorkbook, xlsxResponse } from "@/lib/closing/xlsx";
 import { loadYear } from "@/lib/closing/period-data";
-import { parseSort, sortDataRows } from "@/lib/closing/data-sort";
+import { parseSides, parseSort, sortDataRows } from "@/lib/closing/data-sort";
 
-// Ekspor Data Tahunan (.xlsx, kolom sheet "<tahun>" di Master Data), filter & urutan (?sort=&dir=) sama dengan halaman.
+// Ekspor Data Tahunan (.xlsx, kolom sheet "<tahun>" di Master Data), filter, urutan (?sort=&dir=) & kolom Unit/Komisi L/S (?sisi=0 = tanpa) sama dengan halaman.
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
@@ -13,6 +13,7 @@ export async function GET(request: Request) {
   if (!Number.isInteger(month) || month < 0 || month > 12) return new Response("Bulan tidak valid.", { status: 400 });
   const { year } = await loadYear(sp.get("tahun") ?? undefined);
   const filtered = filterDataRows(await fetchActiveLines(year), { month, ind: sp.get("ind") || undefined, src: sp.get("src") || undefined, q: sp.get("q") || undefined });
-  const rows = sortDataRows(filtered, parseSort(sp.get("sort"), sp.get("dir")));
-  return xlsxResponse(dataYearWorkbook(rows, year), `Data ${year}${month ? ` - ${BULAN[month - 1]}` : ""}.xlsx`);
+  const sides = parseSides(sp.get("sisi"));
+  const rows = sortDataRows(filtered, parseSort(sp.get("sort"), sp.get("dir"), sides));
+  return xlsxResponse(dataYearWorkbook(rows, year, { sides }), `Data ${year}${month ? ` - ${BULAN[month - 1]}` : ""}.xlsx`);
 }

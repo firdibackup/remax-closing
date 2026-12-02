@@ -6,6 +6,7 @@ import { KATEGORI_RATES } from "@/lib/closing/calc";
 import type { Cell } from "@/lib/closing/excel-rows";
 import { kategoriOf, type LineRow } from "@/lib/supabase/fetch-lines";
 import type { GcRow } from "@/lib/closing/rekap";
+import { sidesOf } from "@/lib/closing/sides";
 
 // Ekspor .xlsx seperti template (PLAN §9 no. 4 & 6) dan pembaca file upload kantor (no. 9).
 const MONEY_FMT = "#,##0";
@@ -96,41 +97,63 @@ export function laporanWorkbook(rows: LineRow[], o: { month: number; year: numbe
 }
 
 // Data Tahunan: kolom A–AA sheet tahun (mis. "2026") di Master Data (judul di baris 2, data mulai baris 3).
-const DATA_HEADERS = [
-  "Month", "Office Name", "REMAX", "Bayar Via", "Plafond (Jika KPR)", "COMM/RES", "Solo/Cobroke", "P/S/R", "L/S/LS", "Unit Listing", "Komisi Listing",
-  "Unit Selling", "Komisi Selling", "MA", "Transaksi", "Total Komisi", "Royalti", "PPN", "SSDF", "PPN", "PPh Royalti", "PPh SSDF", "ke RMI", "Net Komisi",
-  "Alamat Properti dan keterangan", "Kantor Cobroke", "MA Cobroke", "Closing ID", "Invoice ID", "Sumber",
-];
-const DATA_HEADER_ROW = 2;
 // Closing ID / Invoice ID / Sumber ditambahkan di ujung (AB–AD) supaya huruf kolom sheet 2026 & rumusnya tetap.
-const DATA_WIDTHS = [11, 16, 22, 18, 14, 10, 12, 7, 7, 8, 14, 8, 14, 24, 15, 14, 12, 11, 12, 11, 11, 11, 13, 14, 34, 18, 18, 18, 18, 10];
-// Komisi Listing / Selling: LS dibagi dua, L/2L penuh ke listing, S/2S penuh ke selling (rumus sheet 2026).
-const sideShare = (lsl: string | null, side: "L" | "S", gross: number) => (lsl === "LS" ? gross / 2 : lsl === side || lsl === `2${side}` ? gross : 0);
+// Kolom oranye J–M (Unit/Komisi Listing & Selling, aturan lib/closing/sides.ts) ikut kalau opsi sides aktif;
+// kalau nonaktif keempat kolom itu tidak ada di file (kolom setelahnya bergeser ke kiri).
+const DATA_HEADER_ROW = 2;
+const SIDE_FILL: ExcelJS.Fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFC000" } };
+type DataCol = { h: string; w: number; money?: boolean; side?: boolean; v: (l: LineRow, r: number) => ExcelJS.CellValue };
+const DATA_COLS: DataCol[] = [
+  { h: "Month", w: 11, v: (l) => BULAN[(l.periods?.month ?? 1) - 1].toUpperCase() },
+  { h: "Office Name", w: 16, v: (l) => l.offices?.induk_name ?? "" },
+  { h: "REMAX", w: 22, v: (l) => l.offices?.cabang_name ?? "" },
+  { h: "Bayar Via", w: 18, v: (l) => l.bayar_via ?? "" },
+  { h: "Plafond (Jika KPR)", w: 14, money: true, v: (l) => (l.plafond_kpr == null ? null : n(l.plafond_kpr)) },
+  { h: "COMM/RES", w: 10, v: (l) => l.res_comm ?? "" },
+  { h: "Solo/Cobroke", w: 12, v: (l) => l.solo_cobroke ?? "" },
+  { h: "P/S/R", w: 7, v: (l) => l.psr ?? "" },
+  { h: "L/S/LS", w: 7, v: (l) => l.lsl ?? "" },
+  { h: "Unit Listing", w: 8, side: true, v: (l) => sidesOf(l).unitListing },
+  { h: "Komisi Listing", w: 14, side: true, money: true, v: (l, r) => ({ formula: `IF(OR(I${r}="LS",I${r}="L",I${r}="2L"),IF(I${r}="LS",P${r}/2,P${r}),0)`, result: sidesOf(l).komisiListing }) },
+  { h: "Unit Selling", w: 8, side: true, v: (l) => sidesOf(l).unitSelling },
+  { h: "Komisi Selling", w: 14, side: true, money: true, v: (l, r) => ({ formula: `IF(OR(I${r}="LS",I${r}="S",I${r}="2S"),IF(I${r}="LS",P${r}/2,P${r}),0)`, result: sidesOf(l).komisiSelling }) },
+  { h: "MA", w: 24, v: (l) => l.ma_name ?? "" },
+  { h: "Transaksi", w: 15, money: true, v: (l) => n(l.nilai_transaksi) },
+  { h: "Total Komisi", w: 14, money: true, v: (l) => n(l.komisi_gross) },
+  { h: "Royalti", w: 12, money: true, v: (l) => n(l.royalti) },
+  { h: "PPN", w: 11, money: true, v: (l) => n(l.ppn_royalti) },
+  { h: "SSDF", w: 12, money: true, v: (l) => n(l.ssdf) },
+  { h: "PPN", w: 11, money: true, v: (l) => n(l.ppn_ssdf) },
+  { h: "PPh Royalti", w: 11, money: true, v: (l) => n(l.pph_royalti) },
+  { h: "PPh SSDF", w: 11, money: true, v: (l) => n(l.pph_ssdf) },
+  { h: "ke RMI", w: 13, money: true, v: (l) => n(l.ke_rmi) },
+  { h: "Net Komisi", w: 14, money: true, v: (l) => n(l.net_komisi) },
+  { h: "Alamat Properti dan keterangan", w: 34, v: (l) => l.alamat ?? "" },
+  { h: "Kantor Cobroke", w: 18, v: (l) => l.kantor_cobroke ?? "" },
+  { h: "MA Cobroke", w: 18, v: (l) => l.ma_cobroke ?? "" },
+  { h: "Closing ID", w: 18, v: (l) => l.closing_code ?? "" },
+  { h: "Invoice ID", w: 18, v: (l) => l.invoice_number ?? "" },
+  { h: "Sumber", w: 10, v: (l) => l.source },
+];
 
-export function dataYearWorkbook(rows: LineRow[], year: number): ExcelJS.Workbook {
+export function dataYearWorkbook(rows: LineRow[], year: number, opts: { sides: boolean } = { sides: true }): ExcelJS.Workbook {
   const wb = new ExcelJS.Workbook();
   wb.creator = "REMAX HQ Reporting Closing";
   const ws = wb.addWorksheet(String(year), { views: [{ state: "frozen", ySplit: DATA_HEADER_ROW }] });
-  ws.getRow(DATA_HEADER_ROW).values = DATA_HEADERS;
+  const cols = DATA_COLS.filter((c) => opts.sides || !c.side);
+  ws.getRow(DATA_HEADER_ROW).values = cols.map((c) => c.h);
   styleHeader(ws.getRow(DATA_HEADER_ROW));
+  cols.forEach((c, i) => { if (c.side) ws.getRow(DATA_HEADER_ROW).getCell(i + 1).fill = SIDE_FILL; });
   rows.forEach((l, i) => {
     const r = DATA_HEADER_ROW + 1 + i;
-    const gross = n(l.komisi_gross);
-    ws.getRow(r).values = [
-      BULAN[(l.periods?.month ?? 1) - 1].toUpperCase(), l.offices?.induk_name ?? "", l.offices?.cabang_name ?? "", l.bayar_via ?? "",
-      l.plafond_kpr == null ? null : n(l.plafond_kpr), l.res_comm ?? "", l.solo_cobroke ?? "", l.psr ?? "", l.lsl ?? "", null,
-      { formula: `IF(OR(I${r}="LS",I${r}="L",I${r}="2L"),IF(I${r}="LS",P${r}/2,P${r}),0)`, result: sideShare(l.lsl, "L", gross) }, null,
-      { formula: `IF(OR(I${r}="LS",I${r}="S",I${r}="2S"),IF(I${r}="LS",P${r}/2,P${r}),0)`, result: sideShare(l.lsl, "S", gross) },
-      l.ma_name ?? "", n(l.nilai_transaksi), gross, n(l.royalti), n(l.ppn_royalti), n(l.ssdf), n(l.ppn_ssdf), n(l.pph_royalti), n(l.pph_ssdf),
-      n(l.ke_rmi), n(l.net_komisi), l.alamat ?? "", l.kantor_cobroke ?? "", l.ma_cobroke ?? "",
-      l.closing_code ?? "", l.invoice_number ?? "", l.source,
-    ];
+    ws.getRow(r).values = cols.map((c) => c.v(l, r));
   });
-  DATA_WIDTHS.forEach((w, i) => { ws.getColumn(i + 1).width = w; });
-  for (const c of ["E", "K", "M", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X"]) ws.getColumn(c).numFmt = MONEY_FMT;
+  cols.forEach((c, i) => {
+    ws.getColumn(i + 1).width = c.w;
+    if (c.money) ws.getColumn(i + 1).numFmt = MONEY_FMT;
+  });
   return wb;
 }
-
 // GC Office: No | Office | Januari..Desember | Grand Total (sheet "GC Office <tahun>").
 export function gcWorkbook(rows: GcRow[], year: number): ExcelJS.Workbook {
   const wb = new ExcelJS.Workbook();

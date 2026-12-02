@@ -79,7 +79,7 @@ export async function fillLlc(text: string, fileName: string): Promise<LlcResult
   const indukOfOffice = new Map((oRes.data ?? []).map((o) => [o.id as string, o.induk_name as string]));
   const allInduk = [...new Set(indukOfOffice.values())].sort();
 
-  const lines = rows.flatMap((r) => (r.periods ? [{ agent_id: r.agent_id, induk: r.offices?.induk_name ?? "", month: r.periods.month, komisi_gross: r.komisi_gross, res_comm: r.res_comm, lsl: r.lsl, psr: r.psr }] : []));
+  const lines = rows.flatMap((r) => (r.periods ? [{ agent_id: r.agent_id, induk: r.offices?.induk_name ?? "", month: r.periods.month, komisi_gross: r.komisi_gross, res_comm: r.res_comm, lsl: r.lsl, psr: r.psr, solo_cobroke: r.solo_cobroke }] : []));
   const stats = computeStats(lines, f.month);
   // GC YTD per (induk, agen) dan per induk.
   const gcAgent = new Map<string, number>(), gcInduk = new Map<string, number>();

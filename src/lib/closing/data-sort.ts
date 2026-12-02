@@ -1,15 +1,16 @@
 // Urutan kolom Data Tahunan (?sort=<kolom>&dir=asc|desc). Dipakai halaman dan ekspor, jadi file .xlsx = urutan di layar.
 // Murni, diuji di data-sort.test.ts. Nilai kosong selalu di bawah, naik maupun turun.
 import type { LineRow } from "@/lib/supabase/fetch-lines";
+import { sidesOf } from "./sides.ts";
 
 type Val = string | number | null;
 export type SortDir = "asc" | "desc";
-type Col = { key: string; label: string; num?: boolean; get: (r: LineRow) => Val };
+type Col = { key: string; label: string; num?: boolean; side?: boolean; get: (r: LineRow) => Val };
 
 const num = (v: number | string | null | undefined): number | null => (v === null || v === undefined || v === "" ? null : Number(v));
 const txt = (v: string | null | undefined): string | null => (v ?? "").trim() || null;
 
-// Sesuai urutan kolom tabel di halaman (dua kolom "PPN": ppn_royalti lalu ppn_ssdf).
+// Sesuai urutan kolom tabel di halaman (dua kolom "PPN": ppn_royalti lalu ppn_ssdf). side = kolom Unit/Komisi L/S.
 export const DATA_COLUMNS: Col[] = [
   { key: "month", label: "Month", get: (r) => r.periods?.month ?? null },
   { key: "office", label: "Office", get: (r) => txt(r.offices?.induk_name) },
@@ -22,6 +23,11 @@ export const DATA_COLUMNS: Col[] = [
   { key: "solo", label: "Solo/Cobroke", get: (r) => txt(r.solo_cobroke) },
   { key: "psr", label: "P/S/R", get: (r) => txt(r.psr) },
   { key: "lsl", label: "L/S/LS", get: (r) => txt(r.lsl) },
+  // Kolom oranye sheet 2026 (bisa disembunyikan dengan toggle; ?sisi=0).
+  { key: "unit_l", label: "Unit Listing", num: true, side: true, get: (r) => sidesOf(r).unitListing },
+  { key: "komisi_l", label: "Komisi Listing", num: true, side: true, get: (r) => sidesOf(r).komisiListing },
+  { key: "unit_s", label: "Unit Selling", num: true, side: true, get: (r) => sidesOf(r).unitSelling },
+  { key: "komisi_s", label: "Komisi Selling", num: true, side: true, get: (r) => sidesOf(r).komisiSelling },
   { key: "ma", label: "MA", get: (r) => txt(r.ma_name) },
   { key: "transaksi", label: "Transaksi", num: true, get: (r) => num(r.nilai_transaksi) },
   { key: "komisi", label: "Total Komisi", num: true, get: (r) => num(r.komisi_gross) },
@@ -40,8 +46,11 @@ export const DATA_COLUMNS: Col[] = [
 ];
 
 const BY_KEY = new Map(DATA_COLUMNS.map((c) => [c.key, c]));
-export const parseSort = (sort?: string | null, dir?: string | null): { sort: string; dir: SortDir } | null =>
-  sort && BY_KEY.has(sort) ? { sort, dir: dir === "desc" ? "desc" : "asc" } : null;
+// Kolom sisi hanya bisa dipakai mengurutkan kalau kolomnya tampil.
+export const parseSort = (sort?: string | null, dir?: string | null, sides = true): { sort: string; dir: SortDir } | null =>
+  sort && BY_KEY.has(sort) && (sides || !BY_KEY.get(sort)!.side) ? { sort, dir: dir === "desc" ? "desc" : "asc" } : null;
+// Toggle kolom sisi: aktif kecuali ?sisi=0.
+export const parseSides = (v?: string | null) => v !== "0";
 
 const collator = new Intl.Collator("id", { numeric: true, sensitivity: "base" });
 
