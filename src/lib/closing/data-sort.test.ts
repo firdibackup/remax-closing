@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { DATA_COLUMNS, parseSort, sortDataRows } from "./data-sort.ts";
+import { DATA_COLUMNS, parseSides, parseSort, sortDataRows } from "./data-sort.ts";
 import type { LineRow } from "@/lib/supabase/fetch-lines";
 
 const row = (id: string, month: number, induk: string, komisi: number | null, ma: string | null) =>
@@ -20,5 +20,11 @@ test("urut per kolom, naik/turun; kosong selalu di bawah; stabil", () => {
 test("kolom tidak dikenal = urutan asal; semua kolom tabel punya kunci unik", () => {
   assert.equal(parseSort("hapus", "asc"), null);
   assert.equal(ids(sortDataRows(rows, parseSort("x", "desc"))), "abcd");
-  assert.equal(new Set(DATA_COLUMNS.map((c) => c.key)).size, 26);
+  assert.equal(new Set(DATA_COLUMNS.map((c) => c.key)).size, 30);
+  assert.equal(DATA_COLUMNS.filter((c) => c.side).length, 4);
+  // kolom sisi tidak bisa jadi urutan kalau disembunyikan
+  assert.equal(parseSort("unit_l", "desc", false), null);
+  assert.deepEqual(parseSort("unit_l", "desc", true), { sort: "unit_l", dir: "desc" });
+  assert.equal(parseSides("0"), false);
+  assert.equal(parseSides(undefined), true);
 });

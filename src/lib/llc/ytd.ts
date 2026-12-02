@@ -2,7 +2,10 @@
 // Murni (tanpa I/O), diuji di ytd.test.ts. Aturan isi (dicocokkan dengan laporan Oktober 2026 yang diisi HQ):
 //   COMMISSIONAMOUNT = Σ komisi_gross Jan s.d. bulan laporan, per tipe RES/COMM, hanya kantor (induk) yang tertulis di baris itu
 //   LISTINGAMOUNT    = komisi baris L + ½ komisi baris LS;  SALEAMOUNT = komisi baris S + ½ komisi baris LS
-//   LISTING / SALE   = jumlah baris sisi L / sisi S (LS dihitung di keduanya); RES: sewa (P/S/R = R) tidak dihitung, COMM: dihitung
+//   LISTING / SALE   = jumlah baris sisi L / sisi S (LS dihitung di keduanya); RES: sewa (P/S/R = R) tidak dihitung, COMM: dihitung;
+//                      Lainnya (Referral) tidak dihitung. Aturan sisi ada di lib/closing/sides.ts (dipakai juga Data Tahunan).
+
+import { sidesOf } from "../closing/sides.ts";
 
 export const STAT_COLUMNS = ["COMMISSIONAMOUNT", "LISTING", "LISTINGAMOUNT", "SALE", "SALEAMOUNT"] as const;
 const REQUIRED = ["OFFICEID", "OFFICENAME", "ASSOCIATEID", "ASSOCIATENAME", "STATISTICSDATE", "STATISTICSTYPE", ...STAT_COLUMNS];
@@ -84,7 +87,7 @@ export function nameScore(a: string, b: string): number {
   const side = (X: string[], Y: string[]) => X.reduce((s, x) => s + Math.max(...Y.map((y) => wordSim(x, y))), 0) / X.length;
   return (side(A, B) + side(B, A)) / 2;
 }
-export type LineLite = { agent_id: string | null; induk: string; month: number; komisi_gross: number | string; res_comm: string | null; lsl: string | null; psr: string | null };
+export type LineLite = { agent_id: string | null; induk: string; month: number; komisi_gross: number | string; res_comm: string | null; lsl: string | null; psr: string | null; solo_cobroke?: string | null };
 export type Stat = { commission: number; listing: number; listingAmount: number; sale: number; saleAmount: number };
 const empty = (): Stat => ({ commission: 0, listing: 0, listingAmount: 0, sale: 0, saleAmount: 0 });
 
@@ -102,13 +105,11 @@ export function computeStats(lines: LineLite[], month: number): Map<string, Stat
     if (!l.agent_id || !type || l.month > month) continue;
     const k = statKey(l.induk, l.agent_id, type);
     const s = out.get(k) ?? empty();
-    const v = Number(l.komisi_gross) || 0;
-    const side = (l.lsl ?? "").trim().toUpperCase();
-    const counted = type === "COMM" || (l.psr ?? "").trim().toUpperCase() !== "R";
-    s.commission += v;
-    if (side === "LS") { s.listingAmount += v / 2; s.saleAmount += v / 2; if (counted) { s.listing++; s.sale++; } }
-    else if (side === "L") { s.listingAmount += v; if (counted) s.listing++; }
-    else if (side === "S") { s.saleAmount += v; if (counted) s.sale++; }
+    // Sama dengan kolom oranye Data Tahunan (Unit/Komisi Listing & Selling), jadi LLC = jumlah kolom itu.
+    const x = sidesOf({ ...l, solo_cobroke: l.solo_cobroke ?? null });
+    s.commission += Number(l.komisi_gross) || 0;
+    s.listing += x.unitListing; s.listingAmount += x.komisiListing;
+    s.sale += x.unitSelling; s.saleAmount += x.komisiSelling;
     out.set(k, s);
   }
   return out;
