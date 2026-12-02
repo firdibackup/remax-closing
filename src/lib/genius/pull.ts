@@ -65,7 +65,7 @@ export type ClosingPreview = {
 export const freshLines = (p: ClosingPreview) => p.lines.filter((l) => l.invoice_number === p.selectedInvoice);
 export const isReady = (p: ClosingPreview) => !p.error && p.holds.length === 0 && freshLines(p).length > 0;
 
-type Agent = { id: string; name: string; employee_code: string };
+type Agent = { id: string; name: string; full_name: string | null; employee_code: string };
 export type Office = { id: string; office_code: string; cabang_name: string; induk_name: string; royalty_rate: number; ssdf_rate: number };
 type Assignment = { agent_id: string; office_id: string; start_date: string; end_date: string | null };
 
@@ -79,7 +79,7 @@ export type Context = {
 export async function loadContext(): Promise<Context> {
   const db = supabaseClosingAdmin();
   const [agents, offices, assignments] = await Promise.all([
-    db.from("agents").select("id,name,employee_code").limit(5000),
+    db.from("agents").select("id,name,full_name,employee_code").limit(5000),
     db.from("offices").select("id,office_code,cabang_name,induk_name,royalty_rate,ssdf_rate").limit(1000),
     db.from("agent_assignments").select("agent_id,office_id,start_date,end_date").limit(5000),
   ]);
@@ -219,7 +219,7 @@ export async function buildClosingPreview(closingCode: string, ctx: Context): Pr
           solo_cobroke: cobroke ? "Cobroke" : "Solo",
           psr: psrOf(c),
           lsl,
-          ma_name: agent.name,
+          ma_name: agent.full_name?.trim() || agent.name, // nama lengkap master, seperti kolom MA di sheet tahunan
           agent_id: agent.id,
           nilai_transaksi: num(c.sellingPrice) || dpp,
           alamat: c.listingMetadata?.title ?? "",
