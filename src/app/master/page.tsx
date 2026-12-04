@@ -20,7 +20,7 @@ const isActive = (s: string) => /aktif/i.test(s);
 const norm = (s: string | null | undefined) => (s ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
 const AGENT_STATUS: [string, string][] = [["", "Semua status"], ["aktif", "Aktif"], ["resign", "Resign"], ["pindahan", "Pindahan"]];
 const OFFICE_STATUS: [string, string][] = [["aktif", "Status: Aktif"], ["tutup", "Status: Tutup"], ["all", "Semua status"]];
-const btnSm = "rounded-lg border border-[var(--line)] bg-white px-2.5 py-1 text-[12.5px] font-semibold text-[var(--ink)] no-underline hover:bg-[var(--bg)]";
+const btnSm = "rounded-lg border border-[var(--line)] bg-[var(--card)] px-2.5 py-1 text-[12.5px] font-semibold text-[var(--ink)] no-underline hover:bg-[var(--bg)]";
 
 function addStat(m: Map<string, Stat>, key: string | null, l: LineRow) {
   if (!key) return;
@@ -113,9 +113,9 @@ export default async function MasterPage({ searchParams }: Props) {
       </div>
       {isAgen ? (
         <div className="no-print mb-3 flex flex-wrap gap-1.5 text-[12px]">
-          <span className="rounded-lg border border-[var(--line)] bg-white px-2 py-0.5">Agent Property: <b>{agents.filter((a) => a.role === "agent_property" && isActive(a.status)).length}</b> aktif</span>
-          <span className="rounded-lg border border-[var(--line)] bg-white px-2 py-0.5">Franchise Owner: <b>{agents.filter((a) => a.role === "franchise_owner" && isActive(a.status)).length}</b> aktif</span>
-          <span className="rounded-lg border border-[var(--line)] bg-white px-2 py-0.5">Ditampilkan: <b>{aView.length}</b></span>
+          <span className="rounded-lg border border-[var(--line)] bg-[var(--card)] px-2 py-0.5">Agent Property: <b>{agents.filter((a) => a.role === "agent_property" && isActive(a.status)).length}</b> aktif</span>
+          <span className="rounded-lg border border-[var(--line)] bg-[var(--card)] px-2 py-0.5">Franchise Owner: <b>{agents.filter((a) => a.role === "franchise_owner" && isActive(a.status)).length}</b> aktif</span>
+          <span className="rounded-lg border border-[var(--line)] bg-[var(--card)] px-2 py-0.5">Ditampilkan: <b>{aView.length}</b></span>
         </div>
       ) : null}
       <Card>

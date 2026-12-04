@@ -111,7 +111,7 @@ export function PosterEditor({ template, entries, filters, label, nextHref, prev
             ))}
           </ol>
         ) : <div className="px-4 py-8 text-center text-[13px] text-[var(--muted)]">Semua foto sudah siap.</div>}
-        <div className="border-t border-[var(--line-2)] bg-[#fafbfc] px-4 py-3 text-[12.5px] leading-relaxed text-[var(--muted)]">
+        <div className="border-t border-[var(--line-2)] bg-[var(--head)] px-4 py-3 text-[12.5px] leading-relaxed text-[var(--muted)]">
           <b className="text-[var(--ink-2)]">Catatan.</b> Nama di poster awalnya nama panggilan dari master; perubahan di sini hanya untuk poster ini dan tidak disimpan.
           Foto disimpan per agen dan dipakai lagi di bulan berikutnya. Foto upload manual selalu dipakai lebih dulu daripada foto Genius.
         </div>
@@ -135,7 +135,7 @@ export function PosterEditor({ template, entries, filters, label, nextHref, prev
           <p className="mt-2 text-[12px] text-[var(--muted)]">Ukuran penuh, butuh {DL_HINT[template]}. PNG untuk kualitas terbaik; JPG lebih kecil untuk WhatsApp.</p>
         </Card>
         {nextHref ? (
-          <Link href={nextHref} className="group flex items-center justify-between gap-3 rounded-xl bg-[var(--ink)] px-4 py-3 text-white no-underline hover:bg-[#1f2730]">
+          <Link href={nextHref} className="group flex items-center justify-between gap-3 rounded-xl bg-[var(--solid)] px-4 py-3 text-white no-underline hover:bg-[var(--solid-hover)]">
             <span>
               <span className="block text-[11.5px] font-semibold uppercase tracking-[.08em] text-white/60">Langkah 2</span>
               <b className="font-display text-[15px]">Lanjut ke Top 50 →</b>

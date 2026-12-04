@@ -19,7 +19,7 @@ export function PageHeader({ eyebrow, title, desc, actions }: { eyebrow: ReactNo
 }
 
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div className={`min-w-0 [overflow-wrap:anywhere] rounded-xl border border-[var(--line)] bg-white shadow-[0_1px_2px_rgba(16,24,40,.05),0_1px_3px_rgba(16,24,40,.06)] ${className}`}>{children}</div>;
+  return <div className={`min-w-0 [overflow-wrap:anywhere] rounded-xl border border-[var(--line)] bg-[var(--card)] shadow-[0_1px_2px_rgba(16,24,40,.05),0_1px_3px_rgba(16,24,40,.06)] ${className}`}>{children}</div>;
 }
 
 export function Kpi({ label, value, sub }: { label: string; value: ReactNode; sub?: ReactNode }) {
@@ -34,9 +34,9 @@ export function Kpi({ label, value, sub }: { label: string; value: ReactNode; su
 
 const TONES = {
   blue: "bg-[var(--blue-50)] text-[var(--blue-ink)]",
-  green: "bg-[#E7F5EE] text-[var(--green)]",
+  green: "bg-[var(--green-50)] text-[var(--green)]",
   red: "bg-[var(--red-50)] text-[var(--red)]",
-  amber: "bg-[#FFF4DF] text-[var(--amber)]",
+  amber: "bg-[var(--amber-50)] text-[var(--amber)]",
   gray: "bg-[var(--line-2)] text-[var(--ink-2)]",
 } as const;
 
@@ -52,7 +52,7 @@ export function Seg({ items }: { items: { href: string; label: ReactNode; on: bo
     <div className="no-print inline-flex rounded-[10px] bg-[var(--line-2)] p-1">
       {items.map((it) => (
         <Link key={it.href} href={it.href} aria-current={it.on ? "page" : undefined}
-          className={`rounded-lg px-3.5 py-1.5 text-[13px] font-semibold no-underline ${it.on ? "bg-white text-[var(--ink)] shadow-sm" : "text-[var(--muted)] hover:text-[var(--ink)]"}`}>
+          className={`rounded-lg px-3.5 py-1.5 text-[13px] font-semibold no-underline ${it.on ? "bg-[var(--card)] text-[var(--ink)] shadow-sm" : "text-[var(--muted)] hover:text-[var(--ink)]"}`}>
           {it.label}
         </Link>
       ))}
@@ -60,9 +60,9 @@ export function Seg({ items }: { items: { href: string; label: ReactNode; on: bo
   );
 }
 
-export const selectCls = "rounded-lg border border-[var(--line)] bg-white px-3 py-2 text-[13.5px]";
-export const btnCls = "rounded-lg border border-[var(--line)] bg-white px-3.5 py-2 text-[13.5px] font-semibold text-[var(--ink)] no-underline hover:bg-[var(--bg)]";
-export const btnPriCls = "rounded-lg bg-[var(--blue)] px-3.5 py-2 text-[13.5px] font-semibold text-white no-underline hover:bg-[var(--blue-ink)]";
+export const selectCls = "rounded-lg border border-[var(--line)] bg-[var(--card)] px-3 py-2 text-[13.5px]";
+export const btnCls = "rounded-lg border border-[var(--line)] bg-[var(--card)] px-3.5 py-2 text-[13.5px] font-semibold text-[var(--ink)] no-underline hover:bg-[var(--bg)]";
+export const btnPriCls = "rounded-lg bg-[var(--blue)] px-3.5 py-2 text-[13.5px] font-semibold text-white no-underline hover:bg-[var(--blue-hover)]";
 
 export const katLabel = (k: string | null | undefined) => (k === "9" ? "9%" : k === "3.5" ? "3,5%" : "—");
 

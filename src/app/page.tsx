@@ -23,7 +23,7 @@ const STATE_BADGE: Record<CardState, [tone: "red" | "amber" | "green" | "gray", 
 };
 const fmtSent = (iso: string) => new Date(iso).toLocaleString("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" });
 const sum = (rows: LineRow[], k: keyof LineRow) => rows.reduce((a, r) => a + (Number(r[k]) || 0), 0);
-const miniBtn = "rounded-md border border-[var(--line)] bg-white px-2 py-0.5 text-[11.5px] font-semibold text-[var(--ink)] no-underline hover:bg-[var(--bg)]";
+const miniBtn = "rounded-md border border-[var(--line)] bg-[var(--card)] px-2 py-0.5 text-[11.5px] font-semibold text-[var(--ink)] no-underline hover:bg-[var(--bg)]";
 
 export default async function HomePage({ searchParams }: Props) {
   const { bulan, tahun } = await searchParams;
@@ -74,9 +74,9 @@ export default async function HomePage({ searchParams }: Props) {
         }
       />
       {held.length ? (
-        <div role="status" className="mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-[10px] bg-[#FFF4DF] px-3.5 py-2.5 text-[13px] text-[#6B4000]">
+        <div role="status" className="mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-[10px] bg-[var(--amber-50)] px-3.5 py-2.5 text-[13px] text-[var(--amber-ink)]">
           <b>{held.length} closing dari balasan WA ditahan: data agen/kantor belum ada di master.</b>
-          <Link href={rekonHref} className="font-semibold text-[#6B4000] underline">Lihat di Rekonsiliasi</Link>
+          <Link href={rekonHref} className="font-semibold text-[var(--amber-ink)] underline">Lihat di Rekonsiliasi</Link>
         </div>
       ) : null}
       <div className="mb-4 grid gap-4 lg:grid-cols-[1.25fr_1fr]">
@@ -119,8 +119,8 @@ export default async function HomePage({ searchParams }: Props) {
               return (
                 <a key={i} href={`/?tahun=${p.year}&bulan=${i + 1}`}>
                   <title>{`${BULAN[i]}: Rp${fmt(v)}`}</title>
-                  <rect x={i * 30 + 4} y={120 - h} width={22} height={h} rx={4} fill={on ? "#DC1C2E" : v ? "#003DA5" : "#E4E7EC"} opacity={on ? 1 : 0.85} />
-                  <text x={i * 30 + 15} y={140} fontSize={9.5} textAnchor="middle" fill={on ? "#DC1C2E" : "#6B7280"} fontWeight={on ? 700 : 500}>{BULAN[i].slice(0, 3)}</text>
+                  <rect x={i * 30 + 4} y={120 - h} width={22} height={h} rx={4} style={{ fill: on ? "var(--red)" : v ? "var(--blue)" : "var(--line)" }} opacity={on ? 1 : 0.85} />
+                  <text x={i * 30 + 15} y={140} fontSize={9.5} textAnchor="middle" style={{ fill: on ? "var(--red)" : "var(--muted)" }} fontWeight={on ? 700 : 500}>{BULAN[i].slice(0, 3)}</text>
                 </a>
               );
             })}
@@ -176,7 +176,7 @@ export default async function HomePage({ searchParams }: Props) {
               </p>
             ) : f?.lastSentAt ? <p className="m-0 text-[11px] leading-snug text-[var(--muted)]" title="Reminder WA terakhir">WA {fmtSent(f.lastSentAt)}</p> : null;
             return (
-              <div key={o.id} className="flex flex-col gap-1.5 rounded-[10px] border border-[var(--line)] bg-white px-3 py-2 text-[13px] hover:border-[var(--blue-200)]">
+              <div key={o.id} className="flex flex-col gap-1.5 rounded-[10px] border border-[var(--line)] bg-[var(--card)] px-3 py-2 text-[13px] hover:border-[var(--blue-200)]">
                 <div className="flex items-start justify-between gap-2">
                 <Link href={href} className="min-w-0 pt-px text-[var(--ink)] no-underline" title={s === "cek_drive" ? "Admin bilang file sudah di Google Drive. Unduh lalu impor lewat Upload." : undefined}>
                   <span className="block truncate font-medium">{o.cabang_name}</span>

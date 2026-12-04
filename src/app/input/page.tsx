@@ -21,7 +21,7 @@ type OfficeOpt = { id: string; cabang_name: string };
 type SavedLine = { id: string; closing_code: string; invoice_number: string | null; ma_name: string | null; lsl: string | null; komisi_gross: number; ssdf: number; royalti: number; offices: { cabang_name: string } | null };
 type Group = { key: string; title: string; tone: "ink" | "red"; cabangId: string | null; kategori: string | null; items: ClosingPreview[] };
 
-const linkBtn = "rounded-lg border border-red-300 bg-white px-2.5 py-1 text-[12.5px] font-semibold text-red-800 hover:bg-red-50";
+const linkBtn = "rounded-lg border border-[var(--red-200)] bg-[var(--card)] px-2.5 py-1 text-[12.5px] font-semibold text-[var(--red-ink)] hover:bg-[var(--red-50)]";
 const STEPS = ["Periode", "Tempel Closing ID", "Cek hitungan", "Simpan"];
 const KATEGORI_9_MIN_ROYALTY = 0.0075;
 const sumL = (ls: NewLine[], k: "komisi_gross" | "royalti" | "ssdf" | "ke_rmi") => ls.reduce((a, l) => a + l[k], 0);
@@ -88,15 +88,15 @@ export default async function InputPage({ searchParams }: Props) {
       <div className="mb-4 flex flex-wrap items-center gap-1.5 text-[12.5px] text-[var(--muted)]">
         {STEPS.map((s, i) => (
           <span key={s} className="flex items-center gap-1.5">
-            <i className={`grid h-5 w-5 place-items-center rounded-full text-[11px] font-bold not-italic ${i + 1 < step ? "bg-[var(--green)] text-white" : i + 1 === step ? "bg-[var(--blue)] text-white" : "bg-[var(--line-2)] text-[var(--ink-2)]"}`}>{i + 1 < step ? "✓" : i + 1}</i>
+            <i className={`grid h-5 w-5 place-items-center rounded-full text-[11px] font-bold not-italic ${i + 1 < step ? "bg-[var(--green-solid)] text-white" : i + 1 === step ? "bg-[var(--blue)] text-white" : "bg-[var(--line-2)] text-[var(--ink-2)]"}`}>{i + 1 < step ? "✓" : i + 1}</i>
             <span className={i + 1 === step ? "font-semibold text-[var(--ink)]" : ""}>{s}</span>
-            {i < STEPS.length - 1 ? <span className="text-[#C9CED6]">—</span> : null}
+            {i < STEPS.length - 1 ? <span className="text-[var(--faint)]">—</span> : null}
           </span>
         ))}
       </div>
 
       {sp.saved !== undefined && <div role="status" className="mb-4 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{sp.saved} baris tersimpan ke {label}. Laporan, GC Office, dan Top MA ikut diperbarui. <Link href={period ? `/laporan?tahun=${period.year}&bulan=${period.month}` : "/laporan"}>Lihat laporan</Link></div>}
-      {sp.err && <div role="alert" className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{sp.err}</div>}
+      {sp.err && <div role="alert" className="mb-4 rounded-lg bg-[var(--red-50)] p-3 text-sm text-[var(--red-ink)]">{sp.err}</div>}
 
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 xl:grid-cols-[340px_minmax(0,1fr)]">
         <Card className="p-5">
@@ -142,7 +142,7 @@ export default async function InputPage({ searchParams }: Props) {
                   ) : <button disabled className={`${btnPriCls} opacity-50`}>Simpan</button>}
                 </div>
               </div>
-              {!writable ? <div className="mx-5 mt-4 rounded-lg bg-[var(--red-50)] px-3 py-2 text-[13px] text-[#8A0F1B]">Periode {label} terkunci. Pilih periode terbuka atau buka kunci di <Link href="/periode">Periode &amp; Cut-off</Link>.</div> : null}
+              {!writable ? <div className="mx-5 mt-4 rounded-lg bg-[var(--red-50)] px-3 py-2 text-[13px] text-[var(--red-ink)]">Periode {label} terkunci. Pilih periode terbuka atau buka kunci di <Link href="/periode">Periode &amp; Cut-off</Link>.</div> : null}
               <div className="px-5 py-4">
                 <h3 className="mb-1 font-display text-[15px] font-bold">1. Closing &amp; invoice per kantor</h3>
                 <p className="mb-3 text-[12.5px] text-[var(--muted)]">Dikelompokkan otomatis dari kantor agen pada tanggal closing.</p>
@@ -213,7 +213,7 @@ function PreviewCard({ p, offices }: { p: ClosingPreview; offices: OfficeOpt[] }
   const fresh = freshLines(p);
   const allReported = p.invoices.length > 0 && p.invoices.every((invoice) => p.reported.includes(invoice.number));
   return (
-    <div className={`rounded-xl border p-3.5 ${p.error ? "border-[#F3B7BE] bg-[var(--red-50)]" : "border-[var(--line)]"} ${allReported ? "opacity-60" : ""}`}>
+    <div className={`rounded-xl border p-3.5 ${p.error ? "border-[var(--red-200)] bg-[var(--red-50)]" : "border-[var(--line)]"} ${allReported ? "opacity-60" : ""}`}>
       <div className="mb-2 flex flex-wrap items-center gap-2">
         <span className="font-mono text-[13.5px] font-semibold">{p.closingCode}</span>
         {p.cobroke && <Badge tone="blue">Co-broke</Badge>}
@@ -223,7 +223,7 @@ function PreviewCard({ p, offices }: { p: ClosingPreview; offices: OfficeOpt[] }
         {allReported && <Badge>Sudah dilaporkan, tidak dihitung lagi</Badge>}
       </div>
       {p.holds.length > 0 && (
-        <div className="mb-2 rounded-lg bg-red-50 p-3 text-sm text-red-800">
+        <div className="mb-2 rounded-lg bg-[var(--red-50)] p-3 text-sm text-[var(--red-ink)]">
           <div className="mb-1 font-semibold">Lengkapi master dulu (tidak ditambahkan otomatis):</div>
           <ul className="grid gap-1.5">
             {p.holds.map((h, i) => (
@@ -240,7 +240,7 @@ function PreviewCard({ p, offices }: { p: ClosingPreview; offices: OfficeOpt[] }
           </ul>
         </div>
       )}
-      {p.warnings.length > 0 && <ul className="mb-2 list-disc rounded-lg bg-[#FFF4DF] py-2 pl-8 pr-3 text-[12.5px] text-[var(--amber)]">{p.warnings.map((w) => <li key={w}>{w}</li>)}</ul>}
+      {p.warnings.length > 0 && <ul className="mb-2 list-disc rounded-lg bg-[var(--amber-50)] py-2 pl-8 pr-3 text-[12.5px] text-[var(--amber)]">{p.warnings.map((w) => <li key={w}>{w}</li>)}</ul>}
       {p.invoices.length > 0 && (
         <div className="mb-2 flex flex-wrap items-center gap-1.5">
           <span className="mr-0.5 text-[12px] text-[var(--muted)]">Invoice ID</span>

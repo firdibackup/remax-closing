@@ -13,8 +13,8 @@ export type Assignment = { agent_id: string; office_id: string; start_date: stri
 
 const RECENT = 8;
 const AGENTS_PREVIEW = 10;
-const btnSm = "rounded-lg border border-[var(--line)] bg-white px-2.5 py-1 text-[12.5px] font-semibold text-[var(--ink)] no-underline hover:bg-[var(--bg)]";
-const btnPriSm = "rounded-lg bg-[var(--blue)] px-2.5 py-1 text-[12.5px] font-semibold text-white no-underline hover:bg-[var(--blue-ink)]";
+const btnSm = "rounded-lg border border-[var(--line)] bg-[var(--card)] px-2.5 py-1 text-[12.5px] font-semibold text-[var(--ink)] no-underline hover:bg-[var(--bg)]";
+const btnPriSm = "rounded-lg bg-[var(--blue)] px-2.5 py-1 text-[12.5px] font-semibold text-white no-underline hover:bg-[var(--blue-hover)]";
 export const roleBadge = (r: string) => (r === "franchise_owner" ? <Badge tone="red">Franchise Owner</Badge> : <Badge tone="blue">Agent Property</Badge>);
 export const statusBadge = (s: string) => (/aktif/i.test(s) ? <Badge tone="green">Aktif</Badge> : <Badge>{s === "resign" ? "Resign" : s === "tutup" ? "Tutup" : s}</Badge>);
 const sumGc = (ls: LineRow[]) => ls.reduce((a, l) => a + (Number(l.komisi_gross) || 0), 0);
@@ -23,7 +23,7 @@ function Drawer({ closeHref, eyebrow, title, chips, children }: { closeHref: str
   return (
     <>
       <Link href={closeHref} scroll={false} aria-label="Tutup detail" className="no-print fixed inset-0 z-40 bg-[rgba(15,20,25,.35)]" />
-      <aside aria-label={title} className="fixed inset-y-0 right-0 z-50 flex w-[min(460px,100%)] flex-col bg-white shadow-[-20px_0_60px_rgba(0,0,0,.15)]">
+      <aside aria-label={title} className="fixed inset-y-0 right-0 z-50 flex w-[min(460px,100%)] flex-col bg-[var(--card)] shadow-[-20px_0_60px_rgba(0,0,0,.15)]">
         <div className="flex items-start justify-between gap-3 border-b border-[var(--line-2)] px-5 py-4">
           <div className="min-w-0">
             <div className="mb-1 text-xs font-semibold uppercase tracking-[.08em] text-[var(--red)]">{eyebrow}</div>
@@ -126,7 +126,7 @@ export function AgentDrawer({ a, closeHref, history, officeName, year, totalLine
         <ol className="ml-1.5 border-l-2 border-[var(--line)] pl-4">
           {[...history].reverse().map((h, i) => (
             <li key={`${h.office_id}-${h.start_date}`} className="relative pb-3">
-              <span className={`absolute -left-[23px] top-1 h-3 w-3 rounded-full border-2 ${i === 0 ? "border-[var(--blue)] bg-[var(--blue)]" : "border-[#C9CED6] bg-white"}`} />
+              <span className={`absolute -left-[23px] top-1 h-3 w-3 rounded-full border-2 ${i === 0 ? "border-[var(--blue)] bg-[var(--blue)]" : "border-[var(--faint)] bg-[var(--card)]"}`} />
               <b>{officeName(h.office_id)}</b>{i === 0 ? <span className="ml-1.5"><Badge tone="green">sekarang</Badge></span> : null}
               <div className="text-[12.5px] text-[var(--muted)]">{fmtDate(h.start_date)} — {h.end_date ? fmtDate(h.end_date) : "sekarang"}{h.alasan !== "awal" ? ` · ${h.alasan}` : ""}</div>
             </li>

@@ -123,7 +123,7 @@ function BulkAccept({ year, pairs }: { year: number; pairs: AgentPair[] }) {
             <div className="inline-flex rounded-[10px] bg-[var(--line-2)] p-1">
               {THRESHOLDS.map(([v, l]) => (
                 <button key={v} type="button" disabled={pending} onClick={() => setMin(v)} aria-pressed={min === v}
-                  className={`rounded-lg px-3 py-1 text-[12.5px] font-semibold ${min === v ? "bg-white text-[var(--ink)] shadow-sm" : "text-[var(--muted)] hover:text-[var(--ink)]"}`}>{l}</button>
+                  className={`rounded-lg px-3 py-1 text-[12.5px] font-semibold ${min === v ? "bg-[var(--card)] text-[var(--ink)] shadow-sm" : "text-[var(--muted)] hover:text-[var(--ink)]"}`}>{l}</button>
               ))}
             </div>
           </div>
@@ -149,7 +149,7 @@ function BulkAccept({ year, pairs }: { year: number; pairs: AgentPair[] }) {
             </div>
           ) : <div className="rounded-lg bg-[var(--bg)] px-3 py-4 text-center text-[13px] text-[var(--muted)]">Tidak ada saran dengan skor {label}.</div>}
           <div className="flex justify-end gap-2">
-            <button type="button" onClick={() => ref.current?.close()} disabled={pending} className="rounded-lg border border-[var(--line)] bg-white px-3.5 py-2 text-[13.5px] font-semibold disabled:opacity-50">Kembali</button>
+            <button type="button" onClick={() => ref.current?.close()} disabled={pending} className="rounded-lg border border-[var(--line)] bg-[var(--card)] px-3.5 py-2 text-[13.5px] font-semibold disabled:opacity-50">Kembali</button>
             <PendingButton type="button" pending={pending} pendingText="Mencocokkan…" disabled={!picks.length}
               onClick={() => run(acceptSuggestions, { year: String(year), min_score: String(min) }, (r) => { if (r?.ok) ref.current?.close(); })}
               className="rounded-lg bg-[var(--blue)] px-3.5 py-2 text-[13.5px] font-semibold text-white">
@@ -200,11 +200,11 @@ function SuggestionChip({ s, disabled, onClick }: { s: AgentSuggestion; disabled
   const strong = s.score >= 0.95;
   return (
     <button type="button" disabled={disabled} onClick={onClick} title={`Pilih ${s.fullName ?? s.name} (${s.code})`}
-      className={`flex max-w-full flex-wrap items-center gap-x-1.5 gap-y-0.5 rounded-lg border bg-white px-2 py-1 text-left text-[11.5px] hover:bg-[var(--bg)] disabled:opacity-50 ${s.local ? "border-[var(--blue-200)]" : "border-[var(--line)]"}`}>
+      className={`flex max-w-full flex-wrap items-center gap-x-1.5 gap-y-0.5 rounded-lg border bg-[var(--card)] px-2 py-1 text-left text-[11.5px] hover:bg-[var(--bg)] disabled:opacity-50 ${s.local ? "border-[var(--blue-200)]" : "border-[var(--line)]"}`}>
       <b className="text-[var(--ink)]">{s.fullName ?? s.name}</b>
       <span className="font-mono text-[11px] text-[var(--muted)]">{s.code}</span>
       <span className="text-[var(--muted)]">· {s.office ?? "tanpa kantor"}</span>
-      <span className={`rounded px-1 font-semibold tabular-nums ${strong ? "bg-[#E7F5EE] text-[var(--green)]" : "bg-[#FFF4DF] text-[var(--amber)]"}`}>{pctScore(s.score)}</span>
+      <span className={`rounded px-1 font-semibold tabular-nums ${strong ? "bg-[var(--green-50)] text-[var(--green)]" : "bg-[var(--amber-50)] text-[var(--amber)]"}`}>{pctScore(s.score)}</span>
       {s.local ? <Badge tone="blue">kantor ini</Badge> : null}
       {s.role === "franchise_owner" ? <Badge tone="red">FO</Badge> : null}
       {s.status === "resign" ? <Badge>Resign</Badge> : null}
@@ -230,7 +230,7 @@ function AgentSearch({ p, agents, disabled, onPick, onClose, onCreate }: { p: Ag
     else if (e.key === "Escape") { e.preventDefault(); onClose(); }
   };
   return (
-    <div className="mt-1.5 w-[min(420px,100%)] rounded-lg border border-[var(--line)] bg-white p-1.5">
+    <div className="mt-1.5 w-[min(420px,100%)] rounded-lg border border-[var(--line)] bg-[var(--card)] p-1.5">
       <input autoFocus role="combobox" aria-expanded aria-controls={`${id}-list`} aria-autocomplete="list"
         aria-activedescendant={found[active] ? `${id}-${active}` : undefined} aria-label={`Cari agen untuk ${p.maRaw}`}
         className={`${inputCls} w-full !px-2 !py-1 !text-[12px]`} placeholder="Nama, Agent ID, atau kantor…" value={q} disabled={disabled}
@@ -274,7 +274,7 @@ function GeniusSearch({ p, disabled, onPick, onCreate, onClose }: {
     finally { setBusy(false); }
   };
   return (
-    <div className="mt-1.5 w-[min(460px,100%)] rounded-lg border border-[var(--line)] bg-white p-1.5">
+    <div className="mt-1.5 w-[min(460px,100%)] rounded-lg border border-[var(--line)] bg-[var(--card)] p-1.5">
       <form className="flex gap-1" onSubmit={(e) => { e.preventDefault(); search(); }}>
         <input autoFocus className={`${inputCls} min-w-0 flex-1 !px-2 !py-1 !text-[12px]`} value={q} onChange={(e) => setQ(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Escape") { e.preventDefault(); onClose(); } }} placeholder="Satu kata nama atau Agent ID (A24277)" aria-label={`Cari di Genius untuk ${p.maRaw}`} />
@@ -411,9 +411,9 @@ function ResolvedList({ pairs, readOnly }: { pairs: AgentPair[]; readOnly?: bool
           <p className="text-[13px] text-[var(--ink-2)]">
             “{target?.maRaw}” tidak lagi dicocokkan ke <b>{target?.agentName} ({target?.agentCode})</b>. Pasangan ini ({fmt(target?.rows ?? 0)} baris) kembali ke daftar “belum punya Agent ID”, dan Simpan ke laporan menunggu sampai dipilih lagi.
           </p>
-          {target?.source === "auto" ? <p className="rounded-lg bg-[#FFF4DF] px-3 py-2 text-[12.5px] text-[var(--amber)]">Pasangan ini cocok otomatis karena namanya sama persis. Kalau tahun ini diimpor ulang, pasangan ini bisa otomatis cocok lagi.</p> : null}
+          {target?.source === "auto" ? <p className="rounded-lg bg-[var(--amber-50)] px-3 py-2 text-[12.5px] text-[var(--amber)]">Pasangan ini cocok otomatis karena namanya sama persis. Kalau tahun ini diimpor ulang, pasangan ini bisa otomatis cocok lagi.</p> : null}
           <div className="flex justify-end gap-2">
-            <button type="button" onClick={() => ref.current?.close()} disabled={pending} className="rounded-lg border border-[var(--line)] bg-white px-3.5 py-2 text-[13.5px] font-semibold disabled:opacity-50">Kembali</button>
+            <button type="button" onClick={() => ref.current?.close()} disabled={pending} className="rounded-lg border border-[var(--line)] bg-[var(--card)] px-3.5 py-2 text-[13.5px] font-semibold disabled:opacity-50">Kembali</button>
             <PendingButton type="button" pending={pending} pendingText="Memproses…" disabled={!target}
               onClick={() => target && run(unresolveAgent, { office_id: target.officeId, name_key: target.nameKey }, () => ref.current?.close())}
               className="rounded-lg bg-[var(--red)] px-3.5 py-2 text-[13.5px] font-semibold text-white">Batalkan verifikasi</PendingButton>

@@ -13,8 +13,8 @@ export const dynamic = "force-dynamic";
 const PAGE_ROWS = 100;
 const n = (v: number | string) => fmt(Number(v) || 0);
 // Highlight kolom oranye (warna header sheet 2026).
-const SIDE_HEAD = { background: "#FFE2A3", color: "#5A3B00" };
-const SIDE_CELL = { background: "#FFF5DD" };
+const SIDE_HEAD = { background: "var(--side-head)", color: "var(--side-ink)" };
+const SIDE_CELL = { background: "var(--side-cell)" };
 function SideCells({ r }: { r: Parameters<typeof sidesOf>[0] }) {
   const x = sidesOf(r);
   return <><td className="num" style={SIDE_CELL}>{x.unitListing}</td><td className="num" style={SIDE_CELL}>{n(x.komisiListing)}</td><td className="num" style={SIDE_CELL}>{x.unitSelling}</td><td className="num" style={SIDE_CELL}>{n(x.komisiSelling)}</td></>;
@@ -77,7 +77,7 @@ export default async function DataPage({ searchParams }: Props) {
           <span>{fmt(rows.length)} baris · GC {rupiah(total)}</span>
           {/* Toggle kolom Unit/Komisi L/S; berlaku juga untuk Unduh .xlsx. */}
           <Link href={toggleHref} role="switch" aria-checked={sides} scroll={false}
-            className="inline-flex items-center gap-2 rounded-full border border-[var(--line)] bg-white px-2.5 py-1 font-semibold text-[var(--ink)] no-underline hover:bg-[var(--bg)]">
+            className="inline-flex items-center gap-2 rounded-full border border-[var(--line)] bg-[var(--card)] px-2.5 py-1 font-semibold text-[var(--ink)] no-underline hover:bg-[var(--bg)]">
             <span aria-hidden className={`relative h-[18px] w-8 rounded-full transition-colors ${sides ? "bg-[#F5A300]" : "bg-[var(--line)]"}`}>
               <span className={`absolute top-[2px] h-[14px] w-[14px] rounded-full bg-white shadow transition-all ${sides ? "left-[16px]" : "left-[2px]"}`} />
             </span>

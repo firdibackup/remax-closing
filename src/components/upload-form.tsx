@@ -44,10 +44,10 @@ export function Ic({ name, className = "h-[18px] w-[18px]" }: { name: keyof type
 }
 
 const ALERT: Record<Level | "green", string> = {
-  amber: "bg-[#FFF4DF] text-[#6B4000]",
-  red: "bg-[var(--red-50)] text-[#8A0F1B]",
+  amber: "bg-[var(--amber-50)] text-[var(--amber-ink)]",
+  red: "bg-[var(--red-50)] text-[var(--red-ink)]",
   blue: "bg-[var(--blue-50)] text-[var(--blue-ink)]",
-  green: "bg-[#E7F5EE] text-[#0B5333]",
+  green: "bg-[var(--green-50)] text-[var(--green-ink)]",
 };
 export function Alert({ lv, icon, children }: { lv: Level | "green"; icon?: keyof typeof ICON; children: ReactNode }) {
   return (
@@ -179,7 +179,7 @@ export function UploadForm({ offices, periods, periodId: initialPeriod, officeId
           className={`flex flex-col items-center rounded-xl border-2 border-dashed px-5 py-7 text-center transition ${
             !officeId ? "cursor-not-allowed border-[var(--line)] bg-[var(--bg)] text-[var(--muted)]"
             : pending ? "cursor-wait border-[var(--blue-200)] bg-[var(--blue-50)]"
-            : over ? "border-[var(--blue)] bg-[#E5EDFB]" : "border-[var(--blue-200)] bg-[var(--blue-50)] hover:border-[var(--blue)] hover:bg-[#E5EDFB]"}`}>
+            : over ? "border-[var(--blue)] bg-[var(--blue-100)]" : "border-[var(--blue-200)] bg-[var(--blue-50)] hover:border-[var(--blue)] hover:bg-[var(--blue-100)]"}`}>
           {pending ? <Spinner className="h-7 w-7 text-[var(--blue)]" /> : <Ic name="upload" className={`h-7 w-7 ${officeId ? "text-[var(--blue)]" : ""}`} />}
           <b className="mb-0.5 mt-2 block font-display text-[16px] font-bold text-[var(--ink)]">{reading ? "Membaca file…" : pending ? "Menyimpan…" : "Tarik file .xlsx ke sini"}</b>
           <span className="text-[13px] text-[var(--muted)]">{!officeId ? "Pilih kantor dulu" : reading ? "Menghitung ulang rumus" : pending ? "Memasukkan baris ke Laporan Bulanan" : "atau klik untuk memilih file template"}</span>
@@ -272,7 +272,7 @@ function Result({ r, offices, onClose, failMsg, saving, busy, confirmDup, setCon
           {r.saved ? (
             <Alert lv="green">
               <b>{r.message}</b>{" "}
-              <Link href={period ? `/laporan?tahun=${period.year}&bulan=${period.month}` : "/laporan"} className="font-semibold text-[#0B5333] underline">Lihat Laporan Bulanan</Link>
+              <Link href={period ? `/laporan?tahun=${period.year}&bulan=${period.month}` : "/laporan"} className="font-semibold text-[var(--green-ink)] underline">Lihat Laporan Bulanan</Link>
             </Alert>
           ) : null}
           {failMsg ? <Alert lv="red"><b>{failMsg}</b></Alert> : null}
@@ -282,7 +282,7 @@ function Result({ r, offices, onClose, failMsg, saving, busy, confirmDup, setCon
               : <Alert lv="amber" icon="lock">Belum bisa disimpan: {r.saveBlock}</Alert>
           ) : null}
           {r.needsConfirm && !r.saved ? (
-            <label className="flex items-start gap-2 rounded-[10px] border border-[var(--red-50)] bg-white px-3.5 py-2.5 text-[13px] font-medium">
+            <label className="flex items-start gap-2 rounded-[10px] border border-[var(--red-50)] bg-[var(--card)] px-3.5 py-2.5 text-[13px] font-medium">
               <input type="checkbox" name="confirm_dup" className="mt-0.5" checked={confirmDup} disabled={busy} onChange={(e) => setConfirmDup(e.target.checked)} />
               Saya sudah cek, data ini bukan dobel — tetap simpan
             </label>
@@ -292,7 +292,7 @@ function Result({ r, offices, onClose, failMsg, saving, busy, confirmDup, setCon
       ) : null}
 
       {r.meta && (r.meta.company || r.meta.office || r.meta.title) ? (
-        <dl className="flex flex-wrap gap-x-6 gap-y-1 border-b border-[var(--line-2)] bg-[#fafbfc] px-5 py-2.5 text-[12.5px]">
+        <dl className="flex flex-wrap gap-x-6 gap-y-1 border-b border-[var(--line-2)] bg-[var(--head)] px-5 py-2.5 text-[12.5px]">
           {r.meta.company ? <div><dt className="inline text-[var(--muted)]">Perusahaan </dt><dd className="inline font-medium">{r.meta.company}</dd></div> : null}
           {r.meta.office ? <div><dt className="inline text-[var(--muted)]">Kantor di file </dt><dd className="inline font-medium">{r.meta.office}</dd></div> : null}
           {r.meta.title ? <div><dt className="inline text-[var(--muted)]">Judul </dt><dd className="inline font-medium">{r.meta.title}</dd></div> : null}
@@ -319,7 +319,7 @@ function Result({ r, offices, onClose, failMsg, saving, busy, confirmDup, setCon
                 {lines.map((l) => {
                   const w = l.warns.length > 0;
                   const miss = noAgent(l) && !r.saved;
-                  const bg = miss ? "!bg-[#FFF6F6]" : w ? "!bg-[#FFFCF4]" : "";
+                  const bg = miss ? "!bg-[var(--red-25)]" : w ? "!bg-[var(--amber-25)]" : "";
                   return (
                     <tr key={l.row}>
                       <td className={`${bg} text-[var(--muted)]`}>{l.row}</td>
@@ -418,7 +418,7 @@ function MatchAgent({ ma, suggestions, choices, offices, officeId, busy, onDone 
       ) : null}
 
       {open ? (
-        <div className="mt-1.5 rounded-lg border border-[var(--line)] bg-white p-1.5">
+        <div className="mt-1.5 rounded-lg border border-[var(--line)] bg-[var(--card)] p-1.5">
           <input autoFocus role="combobox" aria-expanded aria-controls={`${id}-list`} aria-autocomplete="list"
             aria-activedescendant={found[active] ? `${id}-${active}` : undefined} aria-label={`Cari agen untuk ${ma}`}
             className={`${inputCls} !px-2 !py-1 !text-[12px]`} placeholder="Ketik nama agen…" value={q} disabled={saving}
@@ -505,7 +505,7 @@ function Tanggal({ tanggal, raw, warns }: { tanggal: string | null; raw: string;
   return (
     <span title={`Di file: “${raw}”`}>
       {fmtDate(tanggal)}
-      <span className="ml-1 rounded bg-[#FFF4DF] px-1 text-[11px] font-semibold text-[var(--amber)]">?</span>
+      <span className="ml-1 rounded bg-[var(--amber-50)] px-1 text-[11px] font-semibold text-[var(--amber)]">?</span>
       <div className="text-[11px] text-[var(--amber)]">file: {raw}</div>
     </span>
   );

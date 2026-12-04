@@ -28,7 +28,7 @@ export function ReconForm({ periodId, cabangId, cabang, status, catatan, badge }
 
 export function NihilButton({ periodId, cabangId, cabang, periodLabel }: { periodId: string; cabangId: string; cabang: string; periodLabel: string }) {
   return (
-    <ActionDialog label="Nihil" triggerClass="rounded-md border border-[var(--line)] bg-white px-2 py-0.5 text-[11.5px] font-semibold hover:bg-[var(--bg)]" title={cabang} eyebrow={`Tandai Nihil · ${periodLabel}`} action={markNihil} submit="Tandai Nihil">
+    <ActionDialog label="Nihil" triggerClass="rounded-md border border-[var(--line)] bg-[var(--card)] px-2 py-0.5 text-[11.5px] font-semibold hover:bg-[var(--bg)]" title={cabang} eyebrow={`Tandai Nihil · ${periodLabel}`} action={markNihil} submit="Tandai Nihil">
       <input type="hidden" name="period_id" value={periodId} />
       <input type="hidden" name="cabang_id" value={cabangId} />
       <p className="text-[13px] text-[var(--ink-2)]">Kantor ini tidak ada closing di {periodLabel}. Status muncul di Rekonsiliasi dan bisa diubah di sana.</p>
@@ -43,7 +43,7 @@ export function RemindButton({ periodId, cabangId, cabang, periodLabel, to, exce
   return (
     <ActionDialog
       label={missing ? "File tidak ada" : "Ingatkan"}
-      triggerClass={`rounded-md border border-[var(--line)] bg-white px-2 py-0.5 text-[11.5px] font-semibold hover:bg-[var(--bg)]${missing ? " text-[var(--red)]" : ""}`}
+      triggerClass={`rounded-md border border-[var(--line)] bg-[var(--card)] px-2 py-0.5 text-[11.5px] font-semibold hover:bg-[var(--bg)]${missing ? " text-[var(--red)]" : ""}`}
       title={cabang}
       eyebrow={`${missing ? "File tidak ada" : "Ingatkan via WA"} · ${periodLabel}`}
       action={requestReminder}
@@ -133,7 +133,7 @@ export function AgentForm({ agent, initial, offices, label, triggerClass, office
   );
 }
 
-const dangerSm = "rounded-lg border border-[var(--line)] bg-white px-2.5 py-1 text-[12.5px] font-semibold text-[var(--red)] hover:bg-[var(--red-50)]";
+const dangerSm = "rounded-lg border border-[var(--line)] bg-[var(--card)] px-2.5 py-1 text-[12.5px] font-semibold text-[var(--red)] hover:bg-[var(--red-50)]";
 
 // Kantor bertransaksi/beragen hanya bisa ditandai Tutup (server memeriksa ulang).
 export function DeleteOfficeButton({ id, name, lines, agents }: { id: string; name: string; lines: number; agents: number }) {

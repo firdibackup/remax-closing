@@ -26,7 +26,7 @@ export default async function TopOfficePosterPage({ searchParams }: Props) {
         <div className="mb-1.5 text-xs font-semibold uppercase tracking-[.08em] text-[var(--red)]">Top Office · poster</div>
         <h1 className="font-display text-[clamp(24px,2.6vw,32px)] font-extrabold leading-tight tracking-tight">Poster Top 5 Office — {label}</h1>
       </div>
-      <Suspense fallback={<div role="status" aria-label="Memuat poster" className="rounded-xl border border-[var(--line)] bg-white p-4"><div className="sk aspect-[7219/3748] w-full" /><p className="mt-2 text-[12.5px] text-[var(--muted)]">Menyiapkan data &amp; foto… pertama kali bisa beberapa detik karena foto diambil dari Genius.</p></div>}>
+      <Suspense fallback={<div role="status" aria-label="Memuat poster" className="rounded-xl border border-[var(--line)] bg-[var(--card)] p-4"><div className="sk aspect-[7219/3748] w-full" /><p className="mt-2 text-[12.5px] text-[var(--muted)]">Menyiapkan data &amp; foto… pertama kali bisa beberapa detik karena foto diambil dari Genius.</p></div>}>
         <Body year={year} month={month} label={label} />
       </Suspense>
     </main>
@@ -37,9 +37,9 @@ async function Body({ year, month, label }: { year: number; month: number; label
   const { entries, geniusErrors } = await loadOfficePosterEntries(year, month);
   return (
     <div className="flex flex-col gap-4">
-      {geniusErrors.length ? <div role="status" className="rounded-[10px] bg-[#FFF4DF] px-3.5 py-2.5 text-[13px] font-semibold text-[#6B4000]">Genius tidak bisa dihubungi untuk sebagian foto; muat ulang halaman nanti.</div> : null}
+      {geniusErrors.length ? <div role="status" className="rounded-[10px] bg-[var(--amber-50)] px-3.5 py-2.5 text-[13px] font-semibold text-[var(--amber-ink)]">Genius tidak bisa dihubungi untuk sebagian foto; muat ulang halaman nanti.</div> : null}
       {entries.length ? <OfficePosterEditor entries={entries} filters={{ tahun: String(year), bulan: String(month) }} label={label} />
-        : <div className="rounded-xl border border-[var(--line)] bg-white p-10 text-center text-[var(--muted)]"><b className="block text-[var(--ink)]">Belum ada data</b>Belum ada office closing di {label}.</div>}
+        : <div className="rounded-xl border border-[var(--line)] bg-[var(--card)] p-10 text-center text-[var(--muted)]"><b className="block text-[var(--ink)]">Belum ada data</b>Belum ada office closing di {label}.</div>}
     </div>
   );
 }

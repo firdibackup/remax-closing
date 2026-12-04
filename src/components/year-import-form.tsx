@@ -89,7 +89,7 @@ export function YearImportForm() {
           onDragEnter={(e) => onDrag(e, true)} onDragOver={(e) => onDrag(e, true)} onDragLeave={(e) => onDrag(e, false)} onDrop={onDrop}
           className={`flex flex-col items-center rounded-xl border-2 border-dashed px-5 py-7 text-center transition ${
             pending ? "cursor-wait border-[var(--blue-200)] bg-[var(--blue-50)]"
-            : over ? "border-[var(--blue)] bg-[#E5EDFB]" : "border-[var(--blue-200)] bg-[var(--blue-50)] hover:border-[var(--blue)] hover:bg-[#E5EDFB]"}`}>
+            : over ? "border-[var(--blue)] bg-[var(--blue-100)]" : "border-[var(--blue-200)] bg-[var(--blue-50)] hover:border-[var(--blue)] hover:bg-[var(--blue-100)]"}`}>
           {pending ? <Spinner className="h-7 w-7 text-[var(--blue)]" /> : <Ic name="upload" className="h-7 w-7 text-[var(--blue)]" />}
           <b className="mb-0.5 mt-2 block font-display text-[16px] font-bold text-[var(--ink)]">{reading ? "Membaca file…" : saving ? "Menyimpan draft…" : going ? "Membuka Verifikasi…" : "Tarik file .xlsx ke sini"}</b>
           <span className="text-[13px] text-[var(--muted)]">{reading ? "±4.000 baris, tunggu sebentar" : saving || going ? "Mencocokkan kantor & MA otomatis" : "atau klik untuk memilih · maks. 10 MB"}</span>
@@ -190,13 +190,13 @@ function Preview({ p, saving, busy, saved, saveFail, confirmReplace, setConfirmR
         {saved ? (
           <Alert lv="green">
             <b>{saved.message}</b>
-            <div className="mt-0.5">Membuka halaman Verifikasi… Kalau tidak pindah otomatis, <Link href={`/verifikasi?tahun=${p.year}`} className="font-semibold text-[#0B5333] underline">klik di sini</Link>.</div>
+            <div className="mt-0.5">Membuka halaman Verifikasi… Kalau tidak pindah otomatis, <Link href={`/verifikasi?tahun=${p.year}`} className="font-semibold text-[var(--green-ink)] underline">klik di sini</Link>.</div>
           </Alert>
         ) : null}
         {saveFail ? <Alert lv="red"><b>{saveFail}</b></Alert> : null}
 
         {needReplace && !saved ? (
-          <div className={`rounded-[10px] px-3.5 py-3 text-[13px] ${wasFinal ? "border border-[#F5C2C7] bg-[var(--red-50)] text-[#8A0F1B]" : "bg-[#FFF4DF] text-[#6B4000]"}`} role={wasFinal ? "alert" : undefined}>
+          <div className={`rounded-[10px] px-3.5 py-3 text-[13px] ${wasFinal ? "border border-[var(--red-200)] bg-[var(--red-50)] text-[var(--red-ink)]" : "bg-[var(--amber-50)] text-[var(--amber-ink)]"}`} role={wasFinal ? "alert" : undefined}>
             <div className="flex items-start gap-2.5">
               <span className="mt-px"><Ic name="warn" /></span>
               <div>
@@ -212,7 +212,7 @@ function Preview({ p, saving, busy, saved, saveFail, confirmReplace, setConfirmR
                 )}
               </div>
             </div>
-            <label className="mt-2.5 flex items-start gap-2 rounded-lg bg-white px-3 py-2 font-medium text-[var(--ink)]">
+            <label className="mt-2.5 flex items-start gap-2 rounded-lg bg-[var(--card)] px-3 py-2 font-medium text-[var(--ink)]">
               <input type="checkbox" className="mt-0.5" checked={confirmReplace} disabled={busy} onChange={(e) => setConfirmReplace(e.target.checked)} />
               {wasFinal ? `Ya, tarik data ${p.year} dari laporan dan ganti dengan file ini` : `Ganti draft ${p.year} yang lama dengan file ini`}
             </label>
@@ -235,12 +235,12 @@ function Preview({ p, saving, busy, saved, saveFail, confirmReplace, setConfirmR
 
       <div className="mx-5 mb-4 overflow-hidden rounded-[10px] border border-[var(--line-2)]">
         <div className="flex h-2.5 bg-[var(--line-2)]" aria-hidden>
-          <span className="bg-[var(--green)]" style={{ width: `${rows ? (auto / rows) * 100 : 0}%` }} />
-          <span className="bg-[#F2C46B]" style={{ width: `${rows ? (check / rows) * 100 : 0}%` }} />
+          <span className="bg-[var(--green-solid)]" style={{ width: `${rows ? (auto / rows) * 100 : 0}%` }} />
+          <span className="bg-[var(--amber-200)]" style={{ width: `${rows ? (check / rows) * 100 : 0}%` }} />
         </div>
         <div className="flex flex-wrap gap-x-5 gap-y-1 px-3.5 py-2.5 text-[12.5px]">
-          <span className="inline-flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-[var(--green)]" /><b>{fmt(auto)}</b> baris kantor &amp; MA-nya cocok otomatis</span>
-          <span className="inline-flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-[#F2C46B]" /><b>{fmt(check)}</b> baris perlu diverifikasi</span>
+          <span className="inline-flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-[var(--green-solid)]" /><b>{fmt(auto)}</b> baris kantor &amp; MA-nya cocok otomatis</span>
+          <span className="inline-flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-[var(--amber-200)]" /><b>{fmt(check)}</b> baris perlu diverifikasi</span>
           <span className="text-[var(--muted)]">Semua baris (termasuk yang cocok otomatis) baru masuk laporan setelah Simpan di langkah 3.</span>
         </div>
       </div>

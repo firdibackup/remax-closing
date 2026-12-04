@@ -67,9 +67,9 @@ export default async function VerifikasiPage({ searchParams }: Props) {
       </Card>
 
       {final ? (
-        <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-[#BFE3D0] bg-[#F1FAF5] px-4 py-3.5">
-          <span className="grid h-10 w-10 flex-none place-items-center rounded-full bg-[var(--green)] text-[18px] text-white">✓</span>
-          <div className="min-w-0 flex-1 text-[13px] text-[#0B5333]">
+        <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-[var(--green-200)] bg-[var(--green-25)] px-4 py-3.5">
+          <span className="grid h-10 w-10 flex-none place-items-center rounded-full bg-[var(--green-solid)] text-[18px] text-white">✓</span>
+          <div className="min-w-0 flex-1 text-[13px] text-[var(--green-ink)]">
             <b className="block font-display text-[16px] text-[var(--ink)]">Data {sum.year} sudah tersimpan di laporan</b>
             {fmt(sum.totalRows)} baris tampil di Data, GC, Top MA, dan Laporan{sum.finalizedAt ? ` sejak ${fmtWib(sum.finalizedAt)}` : ""}. Halaman ini hanya bisa dilihat. <b>Buka kembali</b> untuk mengubah verifikasi.
           </div>
@@ -89,14 +89,14 @@ export default async function VerifikasiPage({ searchParams }: Props) {
             <Kpi label="Baris belum lengkap" value={<span className={sum.pending.rows ? "text-[var(--amber)]" : ""}>{fmt(sum.pending.rows)}</span>} sub={`GC ${rupiah(sum.pending.gc)}`} />
           </div>
           <div className="mb-1.5 flex h-2 overflow-hidden rounded-full bg-[var(--line-2)]" aria-hidden>
-            <span className="bg-[var(--green)]" style={{ width: `${(sum.ready.rows / total) * 100}%` }} />
-            <span className="bg-[#F2C46B]" style={{ width: `${(sum.pending.rows / total) * 100}%` }} />
+            <span className="bg-[var(--green-solid)]" style={{ width: `${(sum.ready.rows / total) * 100}%` }} />
+            <span className="bg-[var(--amber-200)]" style={{ width: `${(sum.pending.rows / total) * 100}%` }} />
           </div>
           <p className="mb-4 text-[12px] text-[var(--muted)]">Draft: semua {fmt(sum.totalRows)} baris belum masuk laporan, termasuk yang sudah lengkap. Semuanya masuk sekaligus di langkah 3.</p>
 
           {allDone ? (
             <Card className="mb-4 px-5 py-8 text-center">
-              <span className="mx-auto mb-2 grid h-11 w-11 place-items-center rounded-full bg-[#E7F5EE] text-[20px] text-[var(--green)]">✓</span>
+              <span className="mx-auto mb-2 grid h-11 w-11 place-items-center rounded-full bg-[var(--green-50)] text-[20px] text-[var(--green)]">✓</span>
               <b className="block font-display text-[18px] font-extrabold">Semua kantor dan MA {sum.year} sudah terverifikasi</b>
               <p className="mt-1 text-[var(--muted)]">Tekan <b className="text-[var(--ink)]">Simpan {sum.year} ke laporan</b> di bawah untuk memasukkan {fmt(sum.totalRows)} baris ke Data, GC, Top MA, dan Laporan.</p>
             </Card>
