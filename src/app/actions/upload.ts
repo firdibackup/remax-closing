@@ -31,6 +31,8 @@ export type ReadLine = {
   royaltiFile: number | null; ssdfFile: number | null; keRmiFile: number | null; warns: string[];
   // Nama MA tidak cocok persis: agen yang namanya mirip (HQ memilih, lalu nama file disimpan sebagai alias agen).
   suggestions?: AgentChoice[];
+  // Agen terdaftar di kantor lain pada tanggal transaksi (nama kantornya); ownConfirmed = HQ menyatakan baris ini milik kantor upload.
+  officeMismatch?: string; ownConfirmed?: boolean;
 };
 export type AgentChoice = { id: string; name: string; office: string | null; local: boolean };
 export type Totals = { rows: number; komisi: number; royalti: number; ssdf: number; keRmi: number };
@@ -44,6 +46,8 @@ export type ReadResult = {
   saveBlock?: string | null; needsConfirm?: boolean; replaces?: number; saved?: boolean; periodId?: string;
   // Ada MA yang belum cocok: semua agen aktif untuk dicari & dipilih (agen kantor ini dulu), dan id kantor untuk form agen baru.
   agentChoices?: AgentChoice[]; officeId?: string;
+  // Baris yang dihapus dari upload ini oleh HQ (tidak disimpan; bisa dikembalikan).
+  removed?: { row: number; tanggal: string | null; ma: string; komisi: number }[];
 } | null;
 
 const SOURCE_LABEL: Record<string, string> = { import: "Impor Master", genius: "Genius", excel: "Excel", manual: "Manual" };
@@ -138,8 +142,13 @@ export async function readExcel(_: ReadResult, fd: FormData): Promise<ReadResult
 
   const issues: { lv: Level; t: string }[] = [];
   const onlyOffice = fd.get("only_office") === "on";
-  const rows: ExcelRow[] = onlyOffice ? parsed.rows.filter((r) => !r.office || officeOfFile(r.office)?.id === office.id) : parsed.rows;
-  const skipped = parsed.rows.length - rows.length;
+  const inOffice: ExcelRow[] = onlyOffice ? parsed.rows.filter((r) => !r.office || officeOfFile(r.office)?.id === office.id) : parsed.rows;
+  const skipped = parsed.rows.length - inOffice.length;
+  // Aksi per baris dari pratinjau: skip = baris Excel yang dihapus dari upload ini, own = baris yang dikonfirmasi milik kantor ini.
+  const rowSet = (k: string) => new Set(str(fd, k).split(",").map(Number).filter((n) => Number.isInteger(n) && n > 0));
+  const skipRows = rowSet("skip"), ownRows = rowSet("own");
+  const rows = inOffice.filter((r) => !skipRows.has(r.row));
+  const removed = inOffice.filter((r) => skipRows.has(r.row)).map((r) => ({ row: r.row, tanggal: r.tanggal, ma: r.ma_name, komisi: r.komisi_gross }));
 
   const royaltyRate = Number(office.royalty_rate), ssdfRate = Number(office.ssdf_rate);
   const fileKat = katOf(parsed.rates.royalty, parsed.rates.ssdf);
@@ -151,12 +160,14 @@ export async function readExcel(_: ReadResult, fd: FormData): Promise<ReadResult
   }
   if (!period) issues.push({ lv: "blue", t: meta.month ? `Periode ${BULAN[meta.month - 1]} ${meta.year} dari judul file belum ada di sistem, jadi tidak ada pembanding data sistem.` : "Periode tidak terbaca dari judul file. Pilih periode untuk membandingkan dengan data sistem." });
   if (skipped) issues.push({ lv: "blue", t: `${skipped} baris milik kantor lain dilewati (opsi “hanya baris kantor ini” aktif).` });
+  if (removed.length) issues.push({ lv: "blue", t: `${removed.length} baris dihapus dari upload ini dan tidak akan disimpan (daftarnya di bawah tabel).` });
   for (const e of parsed.errors) issues.push({ lv: "red", t: e });
 
   const agentIds: (string | null)[] = [];
   const lines: ReadLine[] = rows.map((r) => {
     const calc = calcAmounts(r.komisi_gross, royaltyRate, ssdfRate);
     const warns: string[] = [];
+    let officeMismatch: string | undefined, ownConfirmed = false;
     const fo = r.office ? officeOfFile(r.office) : null;
     if (r.office && !fo) warns.push(`Office “${r.office}” tidak dikenal di List Office.`);
     else if (fo && fo.id !== office.id) warns.push(`Office di file ${fo.cabang_name}, bukan ${office.cabang_name}.`);
@@ -173,7 +184,13 @@ export async function readExcel(_: ReadResult, fd: FormData): Promise<ReadResult
     else {
       const at = officeAt(assignments.get(ag.id) ?? [], r.tanggal);
       const atName = at ? offices.find((x) => x.id === at)?.cabang_name : null;
-      if (r.tanggal && at !== office.id) warns.push(`Pada ${r.tanggal} ${ag.full_name ?? ag.name} terdaftar di ${atName ?? "kantor lain / tidak aktif"}, bukan ${office.cabang_name}.`);
+      if (r.tanggal && at !== office.id) {
+        if (ownRows.has(r.row)) ownConfirmed = true;
+        else {
+          officeMismatch = atName ?? "kantor lain / tidak aktif";
+          warns.push(`Pada ${r.tanggal} ${ag.full_name ?? ag.name} terdaftar di ${officeMismatch}, bukan ${office.cabang_name}.`);
+        }
+      }
     }
     return {
       row: r.row, tanggal: r.tanggal, tanggalRaw: r.tanggal_raw, office: r.office, ma: r.ma_name, agent: ag ? ag.full_name ?? ag.name : null,
@@ -181,6 +198,7 @@ export async function readExcel(_: ReadResult, fd: FormData): Promise<ReadResult
       nilai: r.nilai_transaksi, komisi: calc.komisi_gross, royalti: calc.royalti, ssdf: calc.ssdf, keRmi: calc.ke_rmi, netKomisi: calc.net_komisi,
       royaltiFile: r.royalti_file, ssdfFile: r.ssdf_file, keRmiFile: r.ke_rmi_file, warns,
       ...(suggestions.length ? { suggestions } : {}),
+      ...(officeMismatch ? { officeMismatch } : {}), ...(ownConfirmed ? { ownConfirmed } : {}),
     };
   });
 
@@ -244,6 +262,7 @@ export async function readExcel(_: ReadResult, fd: FormData): Promise<ReadResult
     periodLabel: period ? label(period) : undefined, periodState: period ? periodState(period as PeriodLike) : undefined, periodId: period?.id,
     meta: { company: meta.company, office: meta.office, title: meta.title, royalty: parsed.rates.royalty, ssdf: parsed.rates.ssdf, kategori: fileKat },
     issues, lines, file: fileTotals, system, saveBlock, needsConfirm: otherRows > 0 || dupRows > 0, replaces: excelRows, officeId: office.id,
+    ...(removed.length ? { removed } : {}),
     ...(unmatched.length ? {
       agentChoices: agentList.filter((x) => x.status === "aktif").map(choiceOf)
         .sort((x, y) => Number(y.local) - Number(x.local) || x.name.localeCompare(y.name)),
@@ -265,6 +284,7 @@ export async function readExcel(_: ReadResult, fd: FormData): Promise<ReadResult
       original: {
         file: file.name, file_row: r.row, office_file: r.office || null, ma_ktp: r.ma_ktp || null, tanggal_file: r.tanggal_raw || null,
         royalti_file: r.royalti_file, ssdf_file: r.ssdf_file, ke_rmi_file: r.ke_rmi_file, warns: lines[i].warns,
+        ...(lines[i].ownConfirmed ? { konfirmasi_kantor: office.cabang_name } : {}),
       },
     };
   });
@@ -276,7 +296,7 @@ export async function readExcel(_: ReadResult, fd: FormData): Promise<ReadResult
     .eq("source", "excel").eq("cabang_id", office.id).eq("period_id", period.id).is("batal_at", null)
     .not("id", "in", `(${newIds.join(",")})`).select("id");
   if (rErr) return { ...result, ok: false, message: `Baris baru tersimpan, tetapi upload lama gagal dibatalkan: ${rErr.message}. Batalkan manual di Laporan Bulanan.` };
-  await audit("upload_excel", "commission_lines", office.id, { file: file.name, period_id: period.id, lines: newIds.length, replaced: (replaced ?? []).length, confirm_dup: otherRows > 0 || dupRows > 0, dobel_bulan_lain: dupRows });
+  await audit("upload_excel", "commission_lines", office.id, { file: file.name, period_id: period.id, lines: newIds.length, replaced: (replaced ?? []).length, confirm_dup: otherRows > 0 || dupRows > 0, dobel_bulan_lain: dupRows, baris_dihapus: removed.map((r) => r.row), konfirmasi_kantor: [...ownRows] });
   refreshAll();
   const replacedMsg = replaced?.length ? ` ${replaced.length} baris upload sebelumnya dibatalkan.` : "";
   return { ...result, saved: true, saveBlock: "Sudah tersimpan.", message: `${newIds.length} baris ${office.cabang_name} tersimpan ke Laporan Bulanan ${label(period)}.${replacedMsg}` };

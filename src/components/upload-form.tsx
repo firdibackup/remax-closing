@@ -69,6 +69,9 @@ export function UploadForm({ offices, periods, periodId: initialPeriod, officeId
   const [hint, setHint] = useState("");
   const [intent, setIntent] = useState<"preview" | "save">("preview");
   const [confirmDup, setConfirmDup] = useState(false);
+  // Aksi per baris di pratinjau (nomor baris Excel): skip = dihapus dari upload ini, own = dikonfirmasi milik kantor ini.
+  const [skip, setSkip] = useState<number[]>([]);
+  const [own, setOwn] = useState<number[]>([]);
   const [navigating, startNav] = useTransition();
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -81,7 +84,7 @@ export function UploadForm({ offices, periods, periodId: initialPeriod, officeId
   const other = offices.filter((o) => o.report_channel !== "EXCEL");
 
   // Kirim manual (bukan <form action>) supaya file pilihan tetap ada setelah dibaca dan bisa dibaca ulang.
-  const read = (next: { file?: File | null; periodId?: string; officeId?: string; onlyOffice?: boolean; save?: boolean } = {}) => {
+  const read = (next: { file?: File | null; periodId?: string; officeId?: string; onlyOffice?: boolean; save?: boolean; skip?: number[]; own?: number[] } = {}) => {
     const f = next.file !== undefined ? next.file : file, o = next.officeId ?? officeId;
     if (!f || !o || pending) return;
     const fd = new FormData();
@@ -90,6 +93,8 @@ export function UploadForm({ offices, periods, periodId: initialPeriod, officeId
     fd.set("file", f);
     if (next.onlyOffice ?? onlyOffice) fd.set("only_office", "on");
     fd.set("intent", next.save ? "save" : "preview");
+    fd.set("skip", (next.skip ?? skip).join(","));
+    fd.set("own", (next.own ?? own).join(","));
     if (next.save && confirmDup) fd.set("confirm_dup", "on");
     else setConfirmDup(false);
     setIntent(next.save ? "save" : "preview");
@@ -104,6 +109,11 @@ export function UploadForm({ offices, periods, periodId: initialPeriod, officeId
     startNav(() => router.replace(`/upload${q.size ? `?${q}` : ""}`, { scroll: false }));
   };
   const save = () => read({ save: true });
+  const toggle = (list: number[], row: number, on: boolean) => (on ? [...new Set([...list, row])] : list.filter((x) => x !== row));
+  const rowAction: RowAction = (kind, row) => {
+    if (kind === "skip" || kind === "unskip") { const next = toggle(skip, row, kind === "skip"); setSkip(next); read({ skip: next }); }
+    else { const next = toggle(own, row, kind === "own"); setOwn(next); read({ own: next }); }
+  };
 
   const pick = (f: File | undefined) => {
     if (!f) return;
@@ -111,7 +121,8 @@ export function UploadForm({ offices, periods, periodId: initialPeriod, officeId
     if (!/\.xlsx$/i.test(f.name)) { setHint("File harus .xlsx. File .xls lama: buka di Excel lalu Save As .xlsx."); return; }
     setHint("");
     setFile(f);
-    read({ file: f });
+    setSkip([]); setOwn([]);
+    read({ file: f, skip: [], own: [] });
   };
   const onDrag = (e: DragEvent, on: boolean) => { e.preventDefault(); if (officeId && !pending) setOver(on); };
   const onDrop = (e: DragEvent) => { e.preventDefault(); setOver(false); if (!pending) pick(e.dataTransfer.files[0]); };
@@ -149,7 +160,7 @@ export function UploadForm({ offices, periods, periodId: initialPeriod, officeId
         <div className="flex flex-col gap-1.5">
           <Field label="Kantor">
             <select className={inputCls} value={officeId} disabled={pending}
-              onChange={(e) => { setOfficeId(e.target.value); setHint(""); syncUrl(periodId, e.target.value); read({ officeId: e.target.value }); }}>
+              onChange={(e) => { setOfficeId(e.target.value); setHint(""); setSkip([]); setOwn([]); syncUrl(periodId, e.target.value); read({ officeId: e.target.value, skip: [], own: [] }); }}>
               <option value="" disabled>— Pilih kantor —</option>
               {excel.length ? <optgroup label="Lapor via Excel">{excel.map((o) => <option key={o.id} value={o.id}>{o.cabang_name} · {katLabel(o.kategori)}</option>)}</optgroup> : null}
               <optgroup label="Kantor lain">{other.map((o) => <option key={o.id} value={o.id}>{o.cabang_name} · {katLabel(o.kategori)}</option>)}</optgroup>
@@ -220,7 +231,7 @@ export function UploadForm({ offices, periods, periodId: initialPeriod, officeId
         ) : (
           <>
             <Result r={ok} offices={offices} onClose={() => setHidden(true)} failMsg={failMsg} saving={pending && intent === "save"} busy={pending}
-              confirmDup={confirmDup} setConfirmDup={setConfirmDup} onSave={save} onReread={() => read()} period={periods.find((p) => p.id === ok.periodId)} />
+              confirmDup={confirmDup} setConfirmDup={setConfirmDup} onSave={save} onReread={() => read()} period={periods.find((p) => p.id === ok.periodId)} rowAction={rowAction} />
             <Compare r={ok} />
           </>
         )}
@@ -231,12 +242,13 @@ export function UploadForm({ offices, periods, periodId: initialPeriod, officeId
 }
 
 type Ok = NonNullable<ReadResult>;
+type RowAction = (kind: "skip" | "unskip" | "own" | "unown", row: number) => void;
 
 type ResultProps = {
   r: Ok; offices: Office[]; onClose: () => void; failMsg: string | null; saving: boolean; busy: boolean;
-  confirmDup: boolean; setConfirmDup: (v: boolean) => void; onSave: () => void; onReread: () => void; period?: Period;
+  confirmDup: boolean; setConfirmDup: (v: boolean) => void; onSave: () => void; onReread: () => void; period?: Period; rowAction: RowAction;
 };
-function Result({ r, offices, onClose, failMsg, saving, busy, confirmDup, setConfirmDup, onSave, onReread, period }: ResultProps) {
+function Result({ r, offices, onClose, failMsg, saving, busy, confirmDup, setConfirmDup, onSave, onReread, period, rowAction }: ResultProps) {
   const lines = r.lines ?? [];
   const blocked = !!r.saveBlock || (!!r.needsConfirm && !confirmDup);
   const t = r.file;
@@ -346,6 +358,25 @@ function Result({ r, offices, onClose, failMsg, saving, busy, confirmDup, setCon
                       <td className={`${bg} min-w-[200px]`}>
                         {w ? l.warns.map((x) => <div key={x} className={`text-[12px] leading-snug ${miss ? "text-[var(--red)]" : "text-[var(--amber)]"}`}>⚠ {x}</div>)
                           : miss ? <div className="text-[12px] leading-snug text-[var(--red)]">⚠ Agen belum cocok</div> : <Badge tone="green">OK</Badge>}
+                        {l.ownConfirmed ? (
+                          <div className="mt-1 text-[12px] leading-snug text-[var(--green)]">✓ Dikonfirmasi milik {r.officeName}
+                            {r.saved ? null : <> · <button type="button" disabled={busy} onClick={() => rowAction("unown", l.row)} className="underline disabled:opacity-50">batalkan</button></>}
+                          </div>
+                        ) : null}
+                        {r.saved ? null : (
+                          <div className="mt-1.5 flex flex-wrap gap-1">
+                            {l.officeMismatch ? (
+                              <button type="button" disabled={busy} onClick={() => rowAction("own", l.row)} className={smBtn}
+                                title={`Transaksi ini memang dilaporkan ${r.officeName}; peringatan kantor dihilangkan dan konfirmasinya dicatat.`}>
+                                ✓ Benar, milik {r.officeName}
+                              </button>
+                            ) : null}
+                            <button type="button" disabled={busy} onClick={() => rowAction("skip", l.row)} className={`${smBtn} !text-[var(--red)]`}
+                              title={l.officeMismatch ? `Mis. transaksi ${l.officeMismatch} yang dilaporkan kantornya sendiri` : "Baris ini tidak ikut disimpan"}>
+                              Hapus baris
+                            </button>
+                          </div>
+                        )}
                       </td>
                     </tr>
                   );
@@ -362,6 +393,19 @@ function Result({ r, offices, onClose, failMsg, saving, busy, confirmDup, setCon
             </table>
           </div>
         ) : <div className="py-6 text-center text-[var(--muted)]">Tidak ada baris komisi untuk kantor ini di file.</div>}
+        {r.removed?.length ? (
+          <div className="mt-3 rounded-lg border border-[var(--line-2)] px-3.5 py-2.5 text-[12.5px]">
+            <b className="text-[var(--ink-2)]">Dihapus dari upload ini · {r.removed.length} baris</b> <span className="text-[var(--muted)]">(tidak disimpan; file aslinya tidak berubah)</span>
+            <ul className="mt-1 flex flex-col gap-1">
+              {r.removed.map((x) => (
+                <li key={x.row} className="flex flex-wrap items-center gap-2 text-[var(--muted)]">
+                  <span className="line-through">Baris {x.row} · {x.tanggal ?? "—"} · {x.ma || "—"} · Rp{fmt(x.komisi)}</span>
+                  {r.saved ? null : <button type="button" disabled={busy} onClick={() => rowAction("unskip", x.row)} className={smBtn}>Kembalikan</button>}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
       </div>
     </Card>
   );
