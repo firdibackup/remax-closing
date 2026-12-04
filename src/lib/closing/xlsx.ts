@@ -92,7 +92,12 @@ export function laporanWorkbook(rows: LineRow[], o: { month: number; year: numbe
   const wb = new ExcelJS.Workbook();
   wb.creator = "REMAX HQ Reporting Closing";
   const label = `${BULAN[o.month - 1]} ${o.year}`;
-  for (const kat of ["3.5", "9"] as const) addKomisiSheet(wb, kat, rows.filter((r) => kategoriOf(r) === kat), o.cab ?? "REMAX HQ · Semua kantor", label);
+  for (const kat of ["3.5", "9"] as const) {
+    const part = rows.filter((r) => kategoriOf(r) === kat);
+    // Satu kantor: hanya sheet kategori yang ada barisnya (kantor 9% tidak dapat sheet 3,5% kosong).
+    if (o.cab && !part.length && rows.length) continue;
+    addKomisiSheet(wb, kat, part, o.cab ?? "REMAX HQ · Semua kantor", label);
+  }
   return wb;
 }
 
