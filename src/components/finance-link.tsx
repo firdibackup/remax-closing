@@ -11,7 +11,7 @@ export async function FinanceLink() {
   const h = await headers();
   const url = `${h.get("x-forwarded-proto") ?? "http"}://${h.get("x-forwarded-host") ?? h.get("host") ?? ""}/rekon?akses=${encodeURIComponent(token)}`;
   return (
-    <details className="no-print mb-4 rounded-xl border border-[var(--line)] bg-white px-4 py-3 text-[13px]">
+    <details className="no-print mb-4 rounded-xl border border-[var(--line)] bg-[var(--card)] px-4 py-3 text-[13px]">
       <summary className="cursor-pointer font-semibold">Link baca-saja untuk finance</summary>
       <div className="mt-2 flex items-center gap-2">
         <input readOnly value={url} aria-label="Link finance" className="min-w-0 flex-1 rounded-lg border border-[var(--line)] bg-[var(--bg)] px-3 py-2 font-mono text-[12px]" />

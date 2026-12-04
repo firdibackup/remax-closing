@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { Inter, Inter_Tight } from "next/font/google";
 import { AppShell } from "@/components/app-shell";
 import { autoLockPeriods } from "@/lib/closing/auto-lock";
@@ -22,6 +23,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     console.error("[auto-lock]", e);
   }
   const mode = (await isFinanceView()) ? "finance" : "admin";
+  // Mode terang/gelap dari cookie (diset tombol di sidebar); bawaan terang.
+  const theme = (await cookies()).get("theme")?.value === "dark" ? "dark" : "light";
   // Badge "kantor belum lapor" di menu Beranda; gagal hitung tidak boleh mematikan halaman.
   let pending = 0;
   if (mode === "admin") {
@@ -32,9 +35,9 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     }
   }
   return (
-    <html lang="id" className={`${inter.variable} ${interTight.variable} h-full antialiased`}>
+    <html lang="id" data-theme={theme} className={`${inter.variable} ${interTight.variable} h-full antialiased`}>
       <body className="min-h-full">
-        <AppShell mode={mode} pending={pending}>{children}</AppShell>
+        <AppShell mode={mode} pending={pending} theme={theme}>{children}</AppShell>
       </body>
     </html>
   );

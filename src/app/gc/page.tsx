@@ -66,7 +66,7 @@ export default async function GcPage({ searchParams }: Props) {
                     const k = v / max;
                     return (
                       <td key={i} className="num" title={v ? `Rp${fmt(v)}` : undefined}
-                        style={{ background: v ? `rgba(0,61,165,${(0.04 + k * 0.5).toFixed(3)})` : undefined, color: k > 0.55 ? "#fff" : v ? undefined : "#C3C8D0" }}>
+                        style={{ background: v ? `rgba(0,61,165,${(0.04 + k * 0.5).toFixed(3)})` : undefined, color: k > 0.55 ? "#fff" : v ? undefined : "var(--faint)" }}>
                         {v ? fmt(v) : "–"}
                       </td>
                     );

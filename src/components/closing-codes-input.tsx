@@ -26,12 +26,12 @@ export function ClosingCodesInput({ defaultValue }: { defaultValue: string }) {
       </small>
       {codes.length || bad.length ? (
         <div className="flex flex-wrap gap-1.5">
-          {codes.slice(0, MAX_CHIPS).map((c) => <span key={c} className="rounded-lg border border-[var(--line)] bg-white px-2 py-0.5 font-mono text-[12px] font-normal">{c}</span>)}
+          {codes.slice(0, MAX_CHIPS).map((c) => <span key={c} className="rounded-lg border border-[var(--line)] bg-[var(--card)] px-2 py-0.5 font-mono text-[12px] font-normal">{c}</span>)}
           {codes.length > MAX_CHIPS ? <span className="rounded-lg border border-[var(--line)] px-2 py-0.5 text-[12px] font-normal">+{codes.length - MAX_CHIPS}</span> : null}
-          {bad.map((b, i) => <span key={`${b}-${i}`} className="rounded-lg border border-[#F3B7BE] bg-[var(--red-50)] px-2 py-0.5 text-[12px] font-normal text-[var(--red)]">tak terbaca: {b}</span>)}
+          {bad.map((b, i) => <span key={`${b}-${i}`} className="rounded-lg border border-[var(--red-200)] bg-[var(--red-50)] px-2 py-0.5 text-[12px] font-normal text-[var(--red)]">tak terbaca: {b}</span>)}
         </div>
       ) : null}
-      <NavSubmit disabled={!codes.length} pendingText="Menarik dari Genius…" className="mt-1 justify-self-start rounded-lg bg-[var(--blue)] px-3.5 py-2 text-[13.5px] font-semibold text-white hover:bg-[var(--blue-ink)] disabled:opacity-50">Tarik dari Genius</NavSubmit>
+      <NavSubmit disabled={!codes.length} pendingText="Menarik dari Genius…" className="mt-1 justify-self-start rounded-lg bg-[var(--blue)] px-3.5 py-2 text-[13.5px] font-semibold text-white hover:bg-[var(--blue-hover)] disabled:opacity-50">Tarik dari Genius</NavSubmit>
     </div>
   );
 }

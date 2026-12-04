@@ -41,7 +41,7 @@ export function ActionDialog({ label, title, eyebrow, action, submit, danger, ch
 
   return (
     <>
-      <button type="button" onClick={() => ref.current?.showModal()} className={triggerClass ?? "rounded-lg border border-[var(--line)] bg-white px-2.5 py-1 text-[12.5px] font-semibold hover:bg-[var(--bg)]"}>{label}</button>
+      <button type="button" onClick={() => ref.current?.showModal()} className={triggerClass ?? "rounded-lg border border-[var(--line)] bg-[var(--card)] px-2.5 py-1 text-[12.5px] font-semibold hover:bg-[var(--bg)]"}>{label}</button>
       <dialog ref={ref} onCancel={(e) => { if (pending) e.preventDefault(); }} className="m-auto whitespace-normal text-left font-normal w-[min(560px,calc(100vw-24px))] rounded-2xl border border-[var(--line)] p-0 shadow-2xl backdrop:bg-black/30">
         <form onSubmit={onSubmit} aria-busy={pending || undefined} className="flex flex-col gap-3 p-5">
           <div className="flex items-start justify-between gap-3">
@@ -54,12 +54,12 @@ export function ActionDialog({ label, title, eyebrow, action, submit, danger, ch
           <fieldset disabled={pending} className="contents">{children}</fieldset>
           {state && !state.ok ? <div role="alert" className="rounded-lg bg-[var(--red-50)] px-3 py-2 text-[13px] text-[var(--red)]">{state.message}</div> : null}
           <div className="flex justify-end gap-2">
-            <button type="button" onClick={close} disabled={pending} className="rounded-lg border border-[var(--line)] bg-white px-3.5 py-2 text-[13.5px] font-semibold disabled:opacity-50">Kembali</button>
+            <button type="button" onClick={close} disabled={pending} className="rounded-lg border border-[var(--line)] bg-[var(--card)] px-3.5 py-2 text-[13.5px] font-semibold disabled:opacity-50">Kembali</button>
             <PendingButton type="submit" pending={pending} pendingText={pendingText ?? (danger ? "Memproses…" : "Menyimpan…")} className={`rounded-lg px-3.5 py-2 text-[13.5px] font-semibold text-white ${danger ? "bg-[var(--red)]" : "bg-[var(--blue)]"}`}>{submit}</PendingButton>
           </div>
         </form>
       </dialog>
-      {flash ? <div role="status" className="fixed bottom-5 left-1/2 z-50 -translate-x-1/2 rounded-xl bg-[var(--ink)] px-4 py-3 text-[13px] text-white shadow-xl">{flash}</div> : null}
+      {flash ? <div role="status" className="fixed bottom-5 left-1/2 z-50 -translate-x-1/2 rounded-xl bg-[var(--solid)] px-4 py-3 text-[13px] text-white shadow-xl">{flash}</div> : null}
     </>
   );
 }
@@ -74,4 +74,4 @@ export function Field({ label, children, hint }: { label: string; children: Reac
     </label>
   );
 }
-export const inputCls = "rounded-lg border border-[var(--line)] bg-white px-3 py-2 text-[13.5px] font-normal text-[var(--ink)]";
+export const inputCls = "rounded-lg border border-[var(--line)] bg-[var(--card)] px-3 py-2 text-[13.5px] font-normal text-[var(--ink)]";

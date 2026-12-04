@@ -59,7 +59,7 @@ export function StepHead({ n, title, desc, done, aside }: { n: string; title: st
   return (
     <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--line-2)] px-5 py-4">
       <div className="flex min-w-0 items-start gap-3">
-        <span className={`grid h-8 w-8 flex-none place-items-center rounded-full font-display text-[14px] font-extrabold ${done ? "bg-[#E7F5EE] text-[var(--green)]" : "bg-[var(--blue)] text-white"}`}>
+        <span className={`grid h-8 w-8 flex-none place-items-center rounded-full font-display text-[14px] font-extrabold ${done ? "bg-[var(--green-50)] text-[var(--green)]" : "bg-[var(--blue)] text-white"}`}>
           {done ? "✓" : n}
         </span>
         <div className="min-w-0">

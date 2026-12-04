@@ -76,14 +76,14 @@ async function PosterBody({ template, year, month, role, nextHref, prevHref }: {
   return (
     <div className="flex flex-col gap-4">
       {geniusErrors.length ? (
-        <div role="status" className="rounded-[10px] bg-[#FFF4DF] px-3.5 py-2.5 text-[13px] font-semibold text-[#6B4000]">
+        <div role="status" className="rounded-[10px] bg-[var(--amber-50)] px-3.5 py-2.5 text-[13px] font-semibold text-[var(--amber-ink)]">
           Genius tidak bisa dihubungi untuk sebagian foto; muat ulang halaman nanti.
         </div>
       ) : null}
       {entries.length ? (
         <PosterEditor template={template} entries={entries} filters={filters} label={label} nextHref={nextHref} prevHref={prevHref} />
       ) : (
-        <div className="rounded-xl border border-[var(--line)] bg-white p-10 text-center text-[var(--muted)]">
+        <div className="rounded-xl border border-[var(--line)] bg-[var(--card)] p-10 text-center text-[var(--muted)]">
           <b className="block text-[var(--ink)]">Belum ada data</b>
           {template === "top50" ? `Belum ada MA di peringkat 11–50 untuk ${label}.` : `Belum ada MA closing di ${label}.`}
           {prevHref ? <div className="mt-4"><Link href={prevHref} className="font-semibold">← Kembali ke Top 10</Link></div> : null}
@@ -96,7 +96,7 @@ async function PosterBody({ template, year, month, role, nextHref, prevHref }: {
 function BodySkeleton({ template }: { template: PosterTemplate }) {
   return (
     <div role="status" aria-label="Memuat poster" className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(340px,420px)]">
-      <div className="flex flex-col gap-2 rounded-xl border border-[var(--line)] bg-white p-4">
+      <div className="flex flex-col gap-2 rounded-xl border border-[var(--line)] bg-[var(--card)] p-4">
         <div className="sk mb-2 h-5 w-48" />
         {Array.from({ length: 6 }, (_, i) => (
           <div key={i} className="flex items-center gap-3 py-2">
@@ -107,7 +107,7 @@ function BodySkeleton({ template }: { template: PosterTemplate }) {
         ))}
         <p className="mt-1 text-[12.5px] text-[var(--muted)]">Menyiapkan data &amp; foto… pertama kali bisa beberapa detik karena foto diambil dari Genius.</p>
       </div>
-      <div className="rounded-xl border border-[var(--line)] bg-white p-4">
+      <div className="rounded-xl border border-[var(--line)] bg-[var(--card)] p-4">
         <div className={`sk w-full ${template === "top50" ? "aspect-[4018/7857] lg:max-h-[calc(100vh-260px)]" : "aspect-[4018/5440]"}`} />
       </div>
     </div>

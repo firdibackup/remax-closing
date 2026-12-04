@@ -13,7 +13,7 @@ export function LoginForm({ next }: { next: string }) {
       <Field label="Email"><input name="email" type="email" autoComplete="username" required className={inputCls} /></Field>
       <Field label="Password"><input name="password" type="password" autoComplete="current-password" required className={inputCls} /></Field>
       {state && !state.ok ? <div role="alert" className="rounded-lg bg-[var(--red-50)] px-3 py-2 text-[13px] text-[var(--red)]">{state.message}</div> : null}
-      <PendingButton type="submit" pending={pending} pendingText="Memeriksa…" className="rounded-lg bg-[var(--blue)] px-3.5 py-2.5 text-[14px] font-semibold text-white hover:bg-[var(--blue-ink)]">Masuk</PendingButton>
+      <PendingButton type="submit" pending={pending} pendingText="Memeriksa…" className="rounded-lg bg-[var(--blue)] px-3.5 py-2.5 text-[14px] font-semibold text-white hover:bg-[var(--blue-hover)]">Masuk</PendingButton>
     </form>
   );
 }

@@ -8,10 +8,10 @@ import { PendingButton } from "@/components/spinner";
 // Perlengkapan halaman Impor Data Tahunan & Verifikasi. Setelah aksi berhasil server memuat ulang halaman dan baris
 // yang diverifikasi hilang dari daftar, jadi pesan hasil ditampilkan lewat toast global (bukan di baris itu sendiri).
 
-export const smBtn = "rounded-lg border border-[var(--line)] bg-white px-2 py-0.5 text-[11.5px] font-semibold text-[var(--ink)] hover:bg-[var(--bg)] disabled:opacity-50";
-export const btnSm = "rounded-lg border border-[var(--line)] bg-white px-2.5 py-1 text-[12.5px] font-semibold text-[var(--ink)] no-underline hover:bg-[var(--bg)] disabled:opacity-50";
-export const btnPriSm = "rounded-lg bg-[var(--blue)] px-2.5 py-1 text-[12.5px] font-semibold text-white no-underline hover:bg-[var(--blue-ink)] disabled:opacity-50";
-export const dangerSm = "rounded-lg border border-[var(--line)] bg-white px-2.5 py-1 text-[12.5px] font-semibold text-[var(--red)] hover:bg-[var(--red-50)] disabled:opacity-50";
+export const smBtn = "rounded-lg border border-[var(--line)] bg-[var(--card)] px-2 py-0.5 text-[11.5px] font-semibold text-[var(--ink)] hover:bg-[var(--bg)] disabled:opacity-50";
+export const btnSm = "rounded-lg border border-[var(--line)] bg-[var(--card)] px-2.5 py-1 text-[12.5px] font-semibold text-[var(--ink)] no-underline hover:bg-[var(--bg)] disabled:opacity-50";
+export const btnPriSm = "rounded-lg bg-[var(--blue)] px-2.5 py-1 text-[12.5px] font-semibold text-white no-underline hover:bg-[var(--blue-hover)] disabled:opacity-50";
+export const dangerSm = "rounded-lg border border-[var(--line)] bg-[var(--card)] px-2.5 py-1 text-[12.5px] font-semibold text-[var(--red)] hover:bg-[var(--red-50)] disabled:opacity-50";
 
 // --- Toast ---
 type Toast = { id: number; ok: boolean; message: string };
@@ -39,7 +39,7 @@ export function Toasts({ lift }: { lift?: boolean }) {
     <div className={`no-print fixed ${lift ? "bottom-28 sm:bottom-24" : "bottom-5"} left-1/2 z-[60] flex w-[min(560px,calc(100vw-24px))] -translate-x-1/2 flex-col gap-2`}>
       {list.map((t) => (
         <div key={t.id} role={t.ok ? "status" : "alert"}
-          className={`flex items-start gap-3 rounded-xl px-4 py-3 text-[13px] shadow-xl ${t.ok ? "bg-[var(--ink)] text-white" : "bg-[var(--red)] text-white"}`}>
+          className={`flex items-start gap-3 rounded-xl px-4 py-3 text-[13px] shadow-xl ${t.ok ? "bg-[var(--solid)] text-white" : "bg-[var(--red)] text-white"}`}>
           <span className="min-w-0 flex-1">{t.message}</span>
           <button type="button" onClick={() => dismiss(t.id)} aria-label="Tutup" className="-mr-1 rounded px-1 opacity-70 hover:opacity-100">✕</button>
         </div>
@@ -122,7 +122,7 @@ export function YDialog({ label, triggerClass, triggerDisabled, triggerTitle, ti
             </div>
           ) : null}
           <div className="flex justify-end gap-2">
-            <button type="button" onClick={close} disabled={pending} className="rounded-lg border border-[var(--line)] bg-white px-3.5 py-2 text-[13.5px] font-semibold disabled:opacity-50">Kembali</button>
+            <button type="button" onClick={close} disabled={pending} className="rounded-lg border border-[var(--line)] bg-[var(--card)] px-3.5 py-2 text-[13.5px] font-semibold disabled:opacity-50">Kembali</button>
             <PendingButton type="submit" pending={pending} pendingText={pendingText ?? (danger ? "Memproses…" : "Menyimpan…")}
               className={`rounded-lg px-3.5 py-2 text-[13.5px] font-semibold text-white ${danger ? "bg-[var(--red)]" : "bg-[var(--blue)]"}`}>{submit}</PendingButton>
           </div>
@@ -138,7 +138,7 @@ export function Fold({ title, count, children }: { title: string; count: number;
   return (
     <div className="border-t border-[var(--line-2)]">
       <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open}
-        className="flex w-full items-center gap-2 px-5 py-3 text-left text-[13px] font-semibold text-[var(--ink-2)] hover:bg-[#fafbfc]">
+        className="flex w-full items-center gap-2 px-5 py-3 text-left text-[13px] font-semibold text-[var(--ink-2)] hover:bg-[var(--head)]">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden
           className={`h-4 w-4 flex-none transition-transform ${open ? "rotate-90" : ""}`}><path d="M9 6l6 6-6 6" /></svg>
         {title} <span className="font-normal text-[var(--muted)]">({count.toLocaleString("id-ID")})</span>

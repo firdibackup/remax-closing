@@ -17,7 +17,7 @@ const STEPS = [
 // current: langkah yang sedang dikerjakan (1–3), atau 4 = semua selesai (data sudah tersimpan).
 export function YearSteps({ current, year, hrefs }: { current: 1 | 2 | 3 | 4; year?: number | null; hrefs?: Partial<Record<1 | 2 | 3, string>> }) {
   return (
-    <ol className="no-print mb-5 grid overflow-hidden rounded-xl border border-[var(--line)] bg-white sm:grid-cols-3" aria-label="Langkah impor data tahunan">
+    <ol className="no-print mb-5 grid overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--card)] sm:grid-cols-3" aria-label="Langkah impor data tahunan">
       {STEPS.map((s, i) => {
         const n = (i + 1) as 1 | 2 | 3;
         const state: State = n < current ? "done" : n === current ? "current" : "todo";
@@ -25,11 +25,11 @@ export function YearSteps({ current, year, hrefs }: { current: 1 | 2 | 3 | 4; ye
         const body = (
           <>
             <span className={`grid h-8 w-8 flex-none place-items-center rounded-full font-display text-[14px] font-extrabold ${
-              state === "done" ? "bg-[var(--green)] text-white" : state === "current" ? "bg-[var(--blue)] text-white ring-4 ring-[var(--blue-50)]" : "bg-[var(--line-2)] text-[var(--muted)]"}`}>
+              state === "done" ? "bg-[var(--green-solid)] text-white" : state === "current" ? "bg-[var(--blue)] text-white ring-4 ring-[var(--blue-50)]" : "bg-[var(--line-2)] text-[var(--muted)]"}`}>
               {state === "done" ? "✓" : n}
             </span>
             <span className="min-w-0">
-              <span className={`block text-[11px] font-semibold uppercase tracking-[.08em] ${state === "current" ? "text-[var(--blue)]" : state === "done" ? "text-[var(--green)]" : "text-[#9AA1AD]"}`}>
+              <span className={`block text-[11px] font-semibold uppercase tracking-[.08em] ${state === "current" ? "text-[var(--blue)]" : state === "done" ? "text-[var(--green)]" : "text-[var(--faint)]"}`}>
                 Langkah {n}{state === "current" ? " · sekarang" : state === "done" ? " · selesai" : ""}
               </span>
               <b className={`block font-display text-[15px] font-bold leading-snug ${state === "todo" ? "text-[var(--muted)]" : "text-[var(--ink)]"}`}>
@@ -54,11 +54,11 @@ export function YearSteps({ current, year, hrefs }: { current: 1 | 2 | 3 | 4; ye
 export function YearStatusBadge({ status, big }: { status: "draft" | "final" | null; big?: boolean }) {
   const size = big ? "px-2.5 py-1 text-[12px]" : "px-2 py-0.5 text-[11px]";
   return status === "final" ? (
-    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-[#E7F5EE] font-bold uppercase tracking-[.04em] text-[var(--green)] ${size}`}>
-      <i className="h-1.5 w-1.5 rounded-full bg-[var(--green)]" />Tersimpan di laporan
+    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--green-50)] font-bold uppercase tracking-[.04em] text-[var(--green)] ${size}`}>
+      <i className="h-1.5 w-1.5 rounded-full bg-[var(--green-solid)]" />Tersimpan di laporan
     </span>
   ) : (
-    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-[#FFF4DF] font-bold uppercase tracking-[.04em] text-[var(--amber)] ${size}`}>
+    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--amber-50)] font-bold uppercase tracking-[.04em] text-[var(--amber)] ${size}`}>
       <i className="h-1.5 w-1.5 rounded-full bg-[var(--amber)]" />Draft · belum masuk laporan
     </span>
   );
@@ -67,8 +67,8 @@ export function YearStatusBadge({ status, big }: { status: "draft" | "final" | n
 // Satu baris checklist di bar Simpan.
 export function CheckItem({ ok, children }: { ok: boolean; children: ReactNode }) {
   return (
-    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-1 text-[12px] font-semibold sm:px-2.5 sm:py-1.5 sm:text-[13px] ${ok ? "bg-[#E7F5EE] text-[var(--green)]" : "bg-[#FFF4DF] text-[var(--amber)]"}`}>
-      <span className={`grid h-4 w-4 place-items-center rounded-full text-[10px] text-white ${ok ? "bg-[var(--green)]" : "bg-[var(--amber)]"}`} aria-hidden>{ok ? "✓" : "!"}</span>
+    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-1 text-[12px] font-semibold sm:px-2.5 sm:py-1.5 sm:text-[13px] ${ok ? "bg-[var(--green-50)] text-[var(--green)]" : "bg-[var(--amber-50)] text-[var(--amber)]"}`}>
+      <span className={`grid h-4 w-4 place-items-center rounded-full text-[10px] text-white ${ok ? "bg-[var(--green-solid)]" : "bg-[var(--amber)]"}`} aria-hidden>{ok ? "✓" : "!"}</span>
       {children}
     </span>
   );

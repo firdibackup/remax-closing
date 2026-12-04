@@ -44,7 +44,7 @@ export function LineActions({ line }: { line: EditableLine }) {
           </label>
         ) : null}
         <Field label="Alasan (wajib)"><input name="reason" required placeholder="mis. salah input, closing dibatalkan di Genius" className={inputCls} /></Field>
-        <p className="rounded-lg bg-[#FFF4DF] px-3 py-2 text-[12.5px] text-[var(--amber)]">Baris tidak dihapus permanen. Baris pindah ke daftar “Dibatalkan”, tercatat di log, dan bisa dipulihkan selama periode terbuka.</p>
+        <p className="rounded-lg bg-[var(--amber-50)] px-3 py-2 text-[12.5px] text-[var(--amber)]">Baris tidak dihapus permanen. Baris pindah ke daftar “Dibatalkan”, tercatat di log, dan bisa dipulihkan selama periode terbuka.</p>
       </ActionDialog>
     </div>
   );

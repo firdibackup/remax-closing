@@ -42,7 +42,7 @@ export function TransferForm({ agents, offices, agentId = "" }: { agents: AgentO
         <PendingButton type="submit" pending={pending} pendingText="Memindahkan…" className={btnPriCls}>Pindahkan agen</PendingButton>
       </div>
       {state && (
-        <p className={`sm:col-span-2 rounded-lg p-3 text-sm ${state.ok ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-700"}`}>{state.message}</p>
+        <p className={`sm:col-span-2 rounded-lg p-3 text-sm ${state.ok ? "bg-emerald-50 text-emerald-800" : "bg-[var(--red-50)] text-[var(--red-ink)]"}`}>{state.message}</p>
       )}
     </form>
   );

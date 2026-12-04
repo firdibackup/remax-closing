@@ -6,6 +6,7 @@ import { useState, type ReactNode } from "react";
 import { logout } from "@/app/actions/auth";
 import { FINANCE_PATHS } from "@/lib/auth";
 import { LinkPendingHint, SubmitButton, TopProgress } from "@/components/pending";
+import { ThemeToggle, type Theme } from "@/components/theme-toggle";
 
 // Shell v8 (sidebar REMAX HQ). `ready: false` = halaman belum dibangun, tampil non-aktif dengan label "Segera".
 type NavItem = { href: string; label: string; icon: keyof typeof ICONS; ready: boolean };
@@ -82,7 +83,7 @@ function Brand() {
 const isActive = (path: string, href: string) => (href === "/" ? path === "/" : path === href || path.startsWith(href + "/"));
 
 // mode "finance" = link baca-saja: menu hanya Laporan & Rekon, tanpa tombol keluar.
-export function AppShell({ children, mode, pending = 0 }: { children: ReactNode; mode: "admin" | "finance"; pending?: number }) {
+export function AppShell({ children, mode, pending = 0, theme = "light" }: { children: ReactNode; mode: "admin" | "finance"; pending?: number; theme?: Theme }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
   if (path === "/login") return <>{children}</>;
@@ -94,7 +95,7 @@ export function AppShell({ children, mode, pending = 0 }: { children: ReactNode;
   return (
     <div className="app-grid min-h-screen lg:grid lg:grid-cols-[256px_minmax(0,1fr)]">
       <TopProgress />
-      <div className="no-print sticky top-0 z-30 flex items-center justify-between border-b border-[var(--line)] bg-white px-4 py-2 lg:hidden">
+      <div className="no-print sticky top-0 z-30 flex items-center justify-between border-b border-[var(--line)] bg-[var(--card)] px-4 py-2 lg:hidden">
         <Brand />
         <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-controls="side" className="rounded-lg border border-[var(--line)] px-3 py-1.5 text-sm font-medium">
           Menu
@@ -102,7 +103,7 @@ export function AppShell({ children, mode, pending = 0 }: { children: ReactNode;
       </div>
       <aside
         id="side"
-        className={`no-print ${open ? "fixed inset-0 z-40 flex" : "hidden"} flex-col overflow-auto border-r border-[var(--line)] bg-white px-3.5 py-5 lg:sticky lg:top-0 lg:flex lg:h-screen`}
+        className={`no-print ${open ? "fixed inset-0 z-40 flex" : "hidden"} flex-col overflow-auto border-r border-[var(--line)] bg-[var(--card)] px-3.5 py-5 lg:sticky lg:top-0 lg:flex lg:h-screen`}
       >
         <div className="flex items-start justify-between">
           <Brand />
@@ -110,7 +111,7 @@ export function AppShell({ children, mode, pending = 0 }: { children: ReactNode;
         </div>
         {nav.map(({ group, items }) => (
           <div key={group}>
-            <div className="px-2.5 pb-1.5 pt-3.5 text-[11px] font-semibold uppercase tracking-[.08em] text-[#9AA1AD]">{group}</div>
+            <div className="px-2.5 pb-1.5 pt-3.5 text-[11px] font-semibold uppercase tracking-[.08em] text-[var(--faint)]">{group}</div>
             <nav className="flex flex-col gap-0.5">
               {items.map((it) =>
                 it.ready ? (
@@ -127,7 +128,7 @@ export function AppShell({ children, mode, pending = 0 }: { children: ReactNode;
                     {it.href === "/" && pending > 0 ? <span title="Kantor belum lapor di periode kerja" className="rounded-full bg-[var(--red)] px-[7px] py-px text-[11px] font-semibold text-white">{pending}</span> : null}
                   </Link>
                 ) : (
-                  <span key={it.href} className="flex cursor-not-allowed items-center gap-2.5 rounded-[9px] px-2.5 py-2 font-medium text-[#A3A9B4]" title="Halaman ini sedang dibangun">
+                  <span key={it.href} className="flex cursor-not-allowed items-center gap-2.5 rounded-[9px] px-2.5 py-2 font-medium text-[var(--faint)]" title="Halaman ini sedang dibangun">
                     <Icon name={it.icon} />
                     <span className="min-w-0 truncate">{it.label}</span>
                     <span className="ml-auto flex-none rounded-full bg-[var(--line-2)] px-2 text-[10.5px] font-semibold text-[var(--muted)]">Segera</span>
@@ -137,8 +138,9 @@ export function AppShell({ children, mode, pending = 0 }: { children: ReactNode;
             </nav>
           </div>
         ))}
-        <div className="mt-auto flex items-center gap-2.5 px-1.5 pt-4">
-          <span className="grid h-[34px] w-[34px] place-items-center rounded-full bg-[var(--ink)] font-display text-xs font-bold text-white">{isFinance ? "FN" : "SA"}</span>
+        <div className="mt-auto pt-4"><ThemeToggle initial={theme} /></div>
+        <div className="flex items-center gap-2.5 px-1.5 pt-2">
+          <span className="grid h-[34px] w-[34px] place-items-center rounded-full bg-[var(--solid)] font-display text-xs font-bold text-white">{isFinance ? "FN" : "SA"}</span>
           <span className="min-w-0 flex-1">
             <b className="block text-[13px]">{isFinance ? "Finance" : "Superadmin"}</b>
             <small className="text-[11.5px] text-[var(--muted)]">{isFinance ? "Baca-saja" : "Admin HQ"}</small>

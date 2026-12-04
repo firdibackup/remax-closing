@@ -30,9 +30,9 @@ export default async function ImporTahunanPage() {
           {drafts.map((y) => {
             const left = y.unresolvedOffices + y.unresolvedPairs;
             return (
-              <div key={y.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-[#F2C46B] bg-[#FFFAF0] px-4 py-3">
-                <span className="grid h-9 w-9 flex-none place-items-center rounded-full bg-[#FFF4DF] font-display text-[15px] font-extrabold text-[var(--amber)]">2</span>
-                <div className="min-w-0 flex-1 text-[13px] text-[#6B4000]">
+              <div key={y.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--amber-200)] bg-[var(--amber-25)] px-4 py-3">
+                <span className="grid h-9 w-9 flex-none place-items-center rounded-full bg-[var(--amber-50)] font-display text-[15px] font-extrabold text-[var(--amber)]">2</span>
+                <div className="min-w-0 flex-1 text-[13px] text-[var(--amber-ink)]">
                   <b className="block text-[14px] text-[var(--ink)]">Draft {y.year} menunggu verifikasi</b>
                   {left
                     ? <>{y.unresolvedOffices ? `${fmt(y.unresolvedOffices)} kantor` : ""}{y.unresolvedOffices && y.unresolvedPairs ? " dan " : ""}{y.unresolvedPairs ? `${fmt(y.unresolvedPairs)} MA` : ""} belum terverifikasi. {fmt(y.totalRows)} baris belum masuk laporan.</>
@@ -89,7 +89,7 @@ export default async function ImporTahunanPage() {
                               {y.unresolvedPairs ? <Badge tone="amber">{fmt(y.unresolvedPairs)} MA belum</Badge> : null}
                             </div>
                             <div className="flex items-center gap-2 text-[11.5px] text-[var(--muted)]">
-                              <span className="h-1.5 w-20 overflow-hidden rounded-full bg-[var(--line-2)]" aria-hidden><span className="block h-full bg-[var(--green)]" style={{ width: `${pct}%` }} /></span>
+                              <span className="h-1.5 w-20 overflow-hidden rounded-full bg-[var(--line-2)]" aria-hidden><span className="block h-full bg-[var(--green-solid)]" style={{ width: `${pct}%` }} /></span>
                               {pct}% baris lengkap
                             </div>
                           </div>

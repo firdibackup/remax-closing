@@ -1,23 +1,96 @@
 @import "tailwindcss";
 
-/* Token desain dari mockup v8 (REMAX HQ). Light only: aplikasi kantor, tidak ikut dark mode OS. */
+/* Token desain dari mockup v8 (REMAX HQ). Mode terang bawaan; mode gelap lewat <html data-theme="dark">
+   (pilihan pengguna, cookie "theme"). Komponen memakai variabel ini, bukan warna tertanam. */
 :root {
+  color-scheme: light;
   --blue: #003da5;
   --blue-ink: #002b78;
+  --blue-hover: #002b78;
   --blue-50: #eef3fc;
+  --blue-100: #e5edfb;
   --blue-200: #b9cdf0;
   --red: #dc1c2e;
+  --red-25: #fff6f6;
   --red-50: #fdedef;
+  --red-200: #f3b7be;
+  --red-ink: #8a0f1b;
   --ink: #0f1419;
   --ink-2: #3b4250;
   --muted: #6b7280;
+  --faint: #9aa1ad;
   --line: #e4e7ec;
   --line-2: #eef0f3;
   --bg: #f6f7f9;
+  --card: #ffffff;
+  --head: #fafbfc;
+  --tfoot: #f3f6fb;
+  --sk-mid: #f7f8fa;
+  --solid: #0f1419;
+  --solid-hover: #1f2730;
   --green: #12774a;
+  --green-solid: #12774a;
+  --green-25: #f1faf5;
+  --green-50: #e7f5ee;
+  --green-200: #bfe3d0;
+  --green-ink: #0b5333;
   --amber: #9a5a00;
+  --amber-25: #fffcf4;
+  --amber-50: #fff4df;
+  --amber-200: #f2c46b;
+  --amber-ink: #6b4000;
+  --side-head: #ffe2a3;
+  --side-ink: #5a3b00;
+  --side-cell: #fff5dd;
 }
 
+/* Cetak selalu terang (hanya layar yang ikut mode gelap). */
+@media screen {
+  [data-theme="dark"] {
+    color-scheme: dark;
+    --blue: #3a76dc;
+    --blue-ink: #a9c4f5;
+    --blue-hover: #2f66c4;
+    --blue-50: #142440;
+    --blue-100: #1a2e52;
+    --blue-200: #2e4a7c;
+    --red: #e5394a;
+    --red-25: #2a1316;
+    --red-50: #3a161b;
+    --red-200: #6b2a31;
+    --red-ink: #ff9ba5;
+    --ink: #e8ebef;
+    --ink-2: #c3c9d2;
+    --muted: #949cab;
+    --faint: #6b7380;
+    --line: #2b323c;
+    --line-2: #222831;
+    --bg: #0e1217;
+    --card: #161b22;
+    --head: #1b2129;
+    --tfoot: #1d2430;
+    --sk-mid: #2a313b;
+    --solid: #2d3744;
+    --solid-hover: #38444f;
+    --green: #4cc38a;
+    --green-solid: #1d7f53;
+    --green-25: #10231a;
+    --green-50: #13291f;
+    --green-200: #1f4a36;
+    --green-ink: #8fe0b8;
+    --amber: #f0b45a;
+    --amber-25: #241b0c;
+    --amber-50: #2f2310;
+    --amber-200: #6b4c1a;
+    --amber-ink: #f5cd8a;
+    --side-head: #4a3a12;
+    --side-ink: #ffd98a;
+    --side-cell: #261f10;
+  }
+}
+
+/* <dialog> bawaan browser memakai warna sistem; samakan dengan kartu. */
+dialog { background: var(--card); color: var(--ink); }
 @theme inline {
   --color-background: var(--bg);
   --color-foreground: var(--ink);
@@ -55,7 +128,7 @@ h1, h2 {
 @keyframes hint-in { to { opacity: .85; } }
 
 /* Skeleton loading.tsx */
-.sk { background: linear-gradient(90deg, var(--line-2) 0%, #f7f8fa 50%, var(--line-2) 100%); background-size: 200% 100%; animation: sk 1.3s ease-in-out infinite; border-radius: 6px; }
+.sk { background: linear-gradient(90deg, var(--line-2) 0%, var(--sk-mid) 50%, var(--line-2) 100%); background-size: 200% 100%; animation: sk 1.3s ease-in-out infinite; border-radius: 6px; }
 @keyframes sk { from { background-position: 100% 0; } to { background-position: -100% 0; } }
 
 @media (prefers-reduced-motion: reduce) {
@@ -83,13 +156,13 @@ h1, h2 {
 /* Card memakai overflow-wrap:anywhere supaya teks tidak keluar kartu; di tabel itu membuat kolom menyempit sampai kata
    terpotong ("BLES|SING"). Tabel sudah di dalam .tw yang bisa digeser, jadi kata dibiarkan utuh. */
 .t { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; overflow-wrap: normal; }
-.t th { position: sticky; top: 0; z-index: 1; background: #fafbfc; color: var(--muted); font-weight: 600; font-size: 12px; text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.t th { position: sticky; top: 0; z-index: 1; background: var(--head); color: var(--muted); font-weight: 600; font-size: 12px; text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
 .t td { padding: 10px 12px; border-bottom: 1px solid var(--line-2); vertical-align: top; }
-.t tbody tr:hover td { background: #fafbfc; }
-.t tfoot td { position: sticky; bottom: 0; background: #f3f6fb; font-weight: 700; border-top: 1px solid var(--line); }
+.t tbody tr:hover td { background: var(--head); }
+.t tfoot td { position: sticky; bottom: 0; background: var(--tfoot); font-weight: 700; border-top: 1px solid var(--line); }
 .t .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.t .sticky1 { position: sticky; left: 0; z-index: 2; background: #fff; }
-.t th.sticky1 { background: #fafbfc; z-index: 3; }
+.t .sticky1 { position: sticky; left: 0; z-index: 2; background: var(--card); }
+.t th.sticky1 { background: var(--head); z-index: 3; }
 
 @media print {
   .recon-page .t, .recon-page .t th { font-size: 8.5px; }

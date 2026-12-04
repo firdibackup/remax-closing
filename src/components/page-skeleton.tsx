@@ -9,7 +9,7 @@ export function PageSkeleton({ kpis = 4, filters = 0, rows = 8, cols = 6, side =
 }) {
   const table = (
     <Card className="overflow-hidden">
-      <div className="flex gap-4 border-b border-[var(--line)] bg-[#fafbfc] px-4 py-3">
+      <div className="flex gap-4 border-b border-[var(--line)] bg-[var(--head)] px-4 py-3">
         {Array.from({ length: cols }, (_, i) => <Bar key={i} className={`h-3 ${i === 0 ? "w-32" : "w-16"}`} />)}
       </div>
       {Array.from({ length: rows }, (_, r) => (

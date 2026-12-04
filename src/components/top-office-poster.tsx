@@ -78,7 +78,7 @@ export function OfficePosterEditor({ entries, filters, label }: { entries: Offic
             <OfficeSlot key={e.rank} e={e} value={texts[e.rank] ?? ""} onChange={(v) => setTexts((t) => ({ ...t, [e.rank]: v }))} />
           ))}
         </ol>
-        <div className="border-t border-[var(--line-2)] bg-[#fafbfc] px-4 py-3 text-[12.5px] leading-relaxed text-[var(--muted)]">
+        <div className="border-t border-[var(--line-2)] bg-[var(--head)] px-4 py-3 text-[12.5px] leading-relaxed text-[var(--muted)]">
           <b className="text-[var(--ink-2)]">Catatan.</b> Foto awal diambil dari Franchise Owner office itu di master (foto Genius-nya).
           Upload foto BO per office untuk mengganti; foto upload dipakai lagi bulan berikutnya. Nama kantor ditulis tanpa “REMAX” karena logo sudah ada di plat.
         </div>
