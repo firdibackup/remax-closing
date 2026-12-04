@@ -1,5 +1,6 @@
 import { supabaseClosingAdmin } from "@/lib/supabase/client";
-import { Card, PageHeader, PeriodBadge, fmt, periodLabel } from "@/components/ui";
+import { Card, PageHeader, PeriodBadge, btnCls, fmt, periodLabel } from "@/components/ui";
+import { DownloadButton } from "@/components/pending";
 import { UploadForm } from "@/components/upload-form";
 import { CancelUploadButton } from "@/components/line-actions";
 import { loadContacts, pickPrimary } from "@/lib/closing/contacts";
@@ -75,7 +76,14 @@ export default async function UploadPage({ searchParams }: Props) {
                       <td className="num">{fmt(sum(ls, "komisi_gross"))}</td>
                       <td className="num">{fmt(sum(ls, "ssdf"))}</td>
                       <td className="num">{fmt(sum(ls, "royalti"))}</td>
-                      <td>{listPeriod && listOpen ? <CancelUploadButton officeId={id} periodId={listPeriod.id} cabang={ls[0].offices?.cabang_name ?? ""} periodLabel={listLabel} /> : null}</td>
+                      <td>
+                        <div className="flex items-center justify-end gap-1.5">
+                          {/* File asli tidak disimpan; unduhan = baris tersimpan dalam format template Perhitungan Komisi. */}
+                          {listPeriod ? <DownloadButton href={`/laporan/export?${new URLSearchParams({ tahun: String(listPeriod.year), bulan: String(listPeriod.month), cab: ls[0].offices?.cabang_name ?? "", src: "excel" })}`}
+                            className={`${btnCls} !px-2.5 !py-1 !text-[12.5px]`}>Download</DownloadButton> : null}
+                          {listPeriod && listOpen ? <CancelUploadButton officeId={id} periodId={listPeriod.id} cabang={ls[0].offices?.cabang_name ?? ""} periodLabel={listLabel} /> : null}
+                        </div>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
