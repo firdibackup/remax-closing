@@ -231,7 +231,7 @@ export async function readExcel(_: ReadResult, fd: FormData): Promise<ReadResult
     const hits = crossPeriodDuplicates(lines.map((l, i) => ({ row: i, agent_id: agentIds[i], tanggal: l.tanggal, komisi: l.komisi })), saved);
     for (const h of hits) {
       const ref = [h.line.closing_code, h.line.invoice_number].filter(Boolean).join(" · ");
-      lines[h.row].warns.push(`Kemungkinan sudah tercatat di ${label(h.line)} (${SOURCE_LABEL[h.line.source] ?? h.line.source}${ref ? `: ${ref}` : ""}): ${h.by === "tanggal" ? "agen dan tanggal transaksi sama" : `agen dan komisi ${rp(Number(h.line.komisi_gross))} sama`}.`);
+      lines[h.row].warns.push(`Agen dan tanggal transaksi sama dengan baris ${label(h.line)} (${SOURCE_LABEL[h.line.source] ?? h.line.source}${ref ? `: ${ref}` : ""}). Cek apakah transaksi yang sama.`);
     }
     dupRows = new Set(hits.map((h) => h.row)).size;
     if (dupRows) {
