@@ -180,7 +180,7 @@ export async function fillLlc(text: string, fileName: string): Promise<LlcResult
     const agentId = assocAgent.get(r[cAsId]);
     const type = r[cType] === "COMM" ? "COMM" : r[cType] === "RES" ? "RES" : null;
     const s = ind && agentId && type ? stats.get(statKey(ind, agentId, type)) : undefined;
-    const cells = statCells(s);
+    const cells = statCells(s, f.sep);
     statIdx.forEach((ci, i) => { r[ci] = cells[i]; });
     if (cells[0]) {
       fileTotal += s!.commission;

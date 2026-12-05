@@ -14,6 +14,19 @@ test("baca & tulis ulang CSV LLC tanpa mengubah format", () => {
   assert.match(parseStatCsv("a,b\n1,2") as string, /Kolom tidak ada/);
 });
 
+test("file berkoma (Agustus 2026): nama berkutip terbaca, ditulis ulang identik, angka desimal titik", () => {
+  const csv = "OFFICEID,LEGACYOFFICEID,OFFICENAME,ASSOCIATEID,ASSOCIATELEGACYID,ASSOCIATENAME,STATISTICSDATE,STATISTICSTYPE,STATISTICSSCOPE,CURRENCY,ACTIVE_FLAG,COMMISSIONAMOUNT,LISTING,LISTINGAMOUNT,SALE,SALEAMOUNT,TEAMID,TEAMNAME\r\n"
+    + "100439741,R5520004,REMAX Eagle,102399369,,\"Purnomo, SE Rony \",2026-08-31,RES,YTD,IDR,ACTIVE,,,,,,,\r\n";
+  const f = parseStatCsv(csv);
+  assert.ok(typeof f !== "string");
+  assert.equal(f.sep, ",");
+  assert.equal(f.month, 8);
+  assert.equal(f.rows[0][5], "Purnomo, SE Rony ");
+  assert.equal(f.rows[0].length, 18);
+  assert.equal(serializeStatCsv(f), csv);
+  assert.equal(llcNumber(17479729.5, ","), "17479729.5");
+});
+
 test("angka gaya LLC: desimal koma, tanpa ribuan", () => {
   assert.equal(llcNumber(30000000), "30000000");
   assert.equal(llcNumber(17479729.5), "17479729,5");

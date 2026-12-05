@@ -1,4 +1,4 @@
-// Laporan REMAX LLC "YTDStatUpload": CSV dari portal LLC (titik koma, desimal koma), satu baris per associate × RES/COMM.
+// Laporan REMAX LLC "YTDStatUpload": CSV dari portal LLC (titik koma/desimal koma, atau koma/desimal titik), satu baris per associate × RES/COMM.
 // Murni (tanpa I/O), diuji di ytd.test.ts. Aturan isi (dicocokkan dengan laporan Oktober 2026 yang diisi HQ):
 //   COMMISSIONAMOUNT = Σ komisi_gross Jan s.d. bulan laporan, per tipe RES/COMM, hanya kantor (induk) yang tertulis di baris itu
 //   LISTINGAMOUNT    = komisi baris L + ½ komisi baris LS;  SALEAMOUNT = komisi baris S + ½ komisi baris LS
@@ -10,37 +10,62 @@ import { sidesOf } from "../closing/sides.ts";
 export const STAT_COLUMNS = ["COMMISSIONAMOUNT", "LISTING", "LISTINGAMOUNT", "SALE", "SALEAMOUNT"] as const;
 const REQUIRED = ["OFFICEID", "OFFICENAME", "ASSOCIATEID", "ASSOCIATENAME", "STATISTICSDATE", "STATISTICSTYPE", ...STAT_COLUMNS];
 
-export type StatFile = { header: string[]; rows: string[][]; eol: string; bom: boolean; year: number; month: number };
+export type Sep = ";" | ",";
+export type StatFile = { header: string[]; rows: string[][]; eol: string; bom: boolean; sep: Sep; year: number; month: number };
 export type StatType = "RES" | "COMM";
 
+// Satu baris CSV → sel. Mendukung sel berkutip ("Purnomo, SE Rony") dan kutip ganda di dalamnya ("").
+function splitLine(line: string, sep: Sep): string[] {
+  const out: string[] = [];
+  let cur = "", quoted = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (quoted) {
+      if (ch === '"' && line[i + 1] === '"') { cur += '"'; i++; }
+      else if (ch === '"') quoted = false;
+      else cur += ch;
+    } else if (ch === '"' && cur === "") quoted = true;
+    else if (ch === sep) { out.push(cur); cur = ""; }
+    else cur += ch;
+  }
+  out.push(cur);
+  return out;
+}
+const quote = (v: string, sep: Sep) => (v.includes(sep) || v.includes('"') || /[\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
+
+// File LLC bisa bertitik koma (format portal, desimal koma) atau berkoma (mis. setelah dibuka & disimpan di Excel
+// berpengaturan Inggris, desimal titik). Pemisah dibaca dari baris judul dan dipakai lagi saat menulis.
 export function parseStatCsv(text: string): StatFile | string {
   const bom = text.charCodeAt(0) === 0xfeff;
   const body = bom ? text.slice(1) : text;
   const eol = body.includes("\r\n") ? "\r\n" : "\n";
   const lines = body.split(/\r?\n/).filter((l) => l.trim() !== "");
   if (lines.length < 2) return "File kosong atau bukan CSV YTDStatUpload.";
-  const header = lines[0].split(";").map((h) => h.trim());
+  const sep: Sep = (lines[0].match(/;/g)?.length ?? 0) >= (lines[0].match(/,/g)?.length ?? 0) ? ";" : ",";
+  const header = splitLine(lines[0], sep).map((h) => h.trim());
   const missing = REQUIRED.filter((c) => !header.includes(c));
-  if (missing.length) return `Kolom tidak ada di file: ${missing.join(", ")}. Pastikan file YTDStatUpload dari REMAX LLC (pemisah titik koma).`;
+  if (missing.length) return `Kolom tidak ada di file: ${missing.join(", ")}. Pastikan file YTDStatUpload dari REMAX LLC (CSV, pemisah titik koma atau koma).`;
   const rows = lines.slice(1).map((l) => {
-    const cells = l.split(";");
+    const cells = splitLine(l, sep);
     while (cells.length < header.length) cells.push("");
     return cells;
   });
   const date = rows[0][header.indexOf("STATISTICSDATE")] ?? "";
   const m = /^(\d{4})-(\d{2})-\d{2}$/.exec(date.trim());
   if (!m) return `Tanggal STATISTICSDATE "${date}" tidak terbaca (format YYYY-MM-DD).`;
-  return { header, rows, eol, bom, year: Number(m[1]), month: Number(m[2]) };
+  return { header, rows, eol, bom, sep, year: Number(m[1]), month: Number(m[2]) };
 }
 
 export function serializeStatCsv(f: StatFile): string {
-  return (f.bom ? "﻿" : "") + [f.header.join(";"), ...f.rows.map((r) => r.join(";"))].join(f.eol) + f.eol;
+  const line = (r: string[]) => r.map((v) => quote(v, f.sep)).join(f.sep);
+  return (f.bom ? "﻿" : "") + [line(f.header), ...f.rows.map(line)].join(f.eol) + f.eol;
 }
 
-// Angka gaya file LLC: tanpa pemisah ribuan, desimal koma, maks. 2 angka di belakang koma.
-export function llcNumber(v: number): string {
+// Angka gaya file LLC: tanpa pemisah ribuan, maks. 2 angka di belakang koma. Desimal koma untuk file bertitik koma,
+// desimal titik untuk file berkoma (supaya tidak bentrok dengan pemisah kolom).
+export function llcNumber(v: number, sep: Sep = ";"): string {
   const r = Math.round(v * 100) / 100;
-  return Number.isInteger(r) ? String(r) : String(r).replace(".", ",");
+  return Number.isInteger(r) ? String(r) : sep === ";" ? String(r).replace(".", ",") : String(r);
 }
 
 // "REMAX Golden Star" ↔ induk "GOLDENSTAR", "REMAX Green House" ↔ "GREEN_HOUSE", "REMAX 360" ↔ "_360".
@@ -116,7 +141,7 @@ export function computeStats(lines: LineLite[], month: number): Map<string, Stat
 }
 
 // Kolom statistik satu baris: kosong kalau tidak ada GC (seperti file asli), angka kalau ada.
-export function statCells(s: Stat | undefined): string[] {
+export function statCells(s: Stat | undefined, sep: Sep = ";"): string[] {
   if (!s || Math.abs(s.commission) < 0.005) return ["", "", "", "", ""];
-  return [llcNumber(s.commission), String(s.listing), llcNumber(s.listingAmount), String(s.sale), llcNumber(s.saleAmount)];
+  return [llcNumber(s.commission, sep), String(s.listing), llcNumber(s.listingAmount, sep), String(s.sale), llcNumber(s.saleAmount, sep)];
 }
