@@ -5,7 +5,8 @@ import { fetchActiveLines } from "@/lib/supabase/fetch-lines";
 import { computeStats, nameMatches, nameScore, nameTokens, officeKey, parseStatCsv, serializeStatCsv, STAT_COLUMNS, statCells, statKey, type StatType } from "@/lib/llc/ytd";
 
 // Isi laporan REMAX LLC (YTDStatUpload) dari data closing. Pencocokan kantor & agen yang dipilih manual disimpan
-// sementara sebagai JSON di Storage (bucket privat llc-reporting, mapping.json), tanpa tabel baru. Bucket foto ma-photos
+// sementara sebagai JSON di Storage (bucket privat llc-reporting, mapping.json), tanpa tabel baru. File yang di-upload
+// juga disimpan di sana (uploads/YYYY-MM.json) supaya bisa dibuka lagi. Bucket foto ma-photos
 // hanya menerima gambar, jadi pakai bucket sendiri; dibuat otomatis saat pertama menyimpan.
 
 const BUCKET = "llc-reporting";
@@ -30,20 +31,62 @@ export async function loadMapping(): Promise<LlcMapping> {
   }
 }
 
+// Tulis JSON ke bucket; bucket dibuat otomatis kalau belum ada.
+async function putJson(path: string, value: unknown, what: string): Promise<void> {
+  const upload = () => storage().upload(path, new Blob([JSON.stringify(value)], { type: "application/json" }), { upsert: true, contentType: "application/json" });
+  let { error } = await upload();
+  if (error && /bucket not found/i.test(error.message)) {
+    const made = await supabaseClosingAdmin().storage.createBucket(BUCKET, { public: false, allowedMimeTypes: ["application/json"], fileSizeLimit: 1024 * 1024 });
+    if (made.error && !/already exists/i.test(made.error.message)) throw new Error(`Gagal membuat penyimpanan LLC: ${made.error.message}`);
+    ({ error } = await upload());
+  }
+  if (error) throw new Error(`Gagal simpan ${what}: ${error.message}`);
+}
+
 export async function saveMapping(patch: LlcMapping): Promise<void> {
   const cur = await loadMapping();
   const next: LlcMapping = { offices: { ...cur.offices, ...patch.offices }, agents: { ...cur.agents, ...patch.agents } };
   for (const m of [next.offices, next.agents]) for (const k of Object.keys(m)) if (m[k] === "") delete m[k];
-  const upload = () => storage().upload(MAP_PATH, new Blob([JSON.stringify(next, null, 1)], { type: "application/json" }), { upsert: true, contentType: "application/json" });
-  let { error } = await upload();
-  if (error && /bucket not found/i.test(error.message)) {
-    const made = await supabaseClosingAdmin().storage.createBucket(BUCKET, { public: false, allowedMimeTypes: ["application/json"], fileSizeLimit: 1024 * 1024 });
-    if (made.error && !/already exists/i.test(made.error.message)) throw new Error(`Gagal membuat penyimpanan pencocokan LLC: ${made.error.message}`);
-    ({ error } = await upload());
-  }
-  if (error) throw new Error(`Gagal simpan pencocokan LLC: ${error.message}`);
+  await putJson(MAP_PATH, next, "pencocokan LLC");
 }
 
+// --- Upload tersimpan: file YTDStatUpload asli per periode (uploads/YYYY-MM.json), upload baru di periode sama menggantikan.
+// Disimpan teks aslinya, jadi "Buka" mengisi ulang dengan data closing terbaru.
+const UPLOAD_DIR = "uploads";
+const KEY_RX = /^\d{4}-\d{2}$/;
+const MAX_LIST = 24;
+export type LlcSaved = { key: string; year: number; month: number; fileName: string; savedAt: string; filled: number; rows: number };
+type SavedFile = LlcSaved & { text: string };
+
+export const isSavedKey = (k: string) => KEY_RX.test(k);
+
+export async function saveLlcUpload(text: string, fileName: string, r: { year: number; month: number; filled: number; rows: number }): Promise<void> {
+  const key = `${r.year}-${String(r.month).padStart(2, "0")}`;
+  const body: SavedFile = { key, year: r.year, month: r.month, fileName, savedAt: new Date().toISOString(), filled: r.filled, rows: r.rows, text };
+  await putJson(`${UPLOAD_DIR}/${key}.json`, body, "upload LLC");
+}
+
+export async function loadLlcUpload(key: string): Promise<SavedFile | null> {
+  if (!isSavedKey(key)) return null;
+  const { data, error } = await storage().download(`${UPLOAD_DIR}/${key}.json`);
+  if (error || !data) return null;
+  try { return JSON.parse(await data.text()) as SavedFile; } catch { return null; }
+}
+
+export async function listLlcUploads(): Promise<LlcSaved[]> {
+  const { data, error } = await storage().list(UPLOAD_DIR, { limit: 100 });
+  if (error) return []; // bucket belum ada → belum ada upload
+  const keys = (data ?? []).map((f) => f.name.replace(/\.json$/, "")).filter(isSavedKey).sort().reverse().slice(0, MAX_LIST);
+  const files = await Promise.all(keys.map(loadLlcUpload));
+  return files.flatMap((f) => (f ? [{ key: f.key, year: f.year, month: f.month, fileName: f.fileName, savedAt: f.savedAt, filled: f.filled, rows: f.rows }] : []));
+}
+
+export async function deleteLlcUpload(key: string): Promise<boolean> {
+  if (!isSavedKey(key)) return false;
+  const { data, error } = await storage().remove([`${UPLOAD_DIR}/${key}.json`]);
+  if (error) throw new Error(`Gagal hapus upload LLC: ${error.message}`);
+  return !!data?.length;
+}
 export type Choice = { id: string; label: string; score: number };
 export type NeedAgent = { agentId: string; name: string; induk: string; gc: number; officeId: string; options: Choice[]; suggested: string | null };
 export type NeedOffice = { officeId: string; name: string; options: string[] };
@@ -55,6 +98,7 @@ export type LlcResult = {
   needOffices?: NeedOffice[]; needAgents?: NeedAgent[];
   missingInduk?: { induk: string; gc: number }[]; inactiveWithGc?: string[]; otherOffice?: { name: string; induk: string; fileOffice: string; gc: number }[];
   totals?: { file: number; system: number };
+  savedKey?: string; // periode file di "Upload tersimpan" (uploads/<key>.json)
 } | null;
 
 type Agent = { id: string; name: string; full_name: string | null; sheet_name: string | null; aliases: string[] | null };
