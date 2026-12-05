@@ -95,7 +95,7 @@ export default async function InputPage({ searchParams }: Props) {
         ))}
       </div>
 
-      {sp.saved !== undefined && <div role="status" className="mb-4 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{sp.saved} baris tersimpan ke {label}. Laporan, GC Office, dan Top MA ikut diperbarui. <Link href={period ? `/laporan?tahun=${period.year}&bulan=${period.month}` : "/laporan"}>Lihat laporan</Link></div>}
+      {sp.saved !== undefined && <div role="status" className="mb-4 rounded-lg bg-[var(--green-50)] p-3 text-sm text-[var(--green-ink)]">{sp.saved} baris tersimpan ke {label}. Laporan, GC Office, dan Top MA ikut diperbarui. <Link href={period ? `/laporan?tahun=${period.year}&bulan=${period.month}` : "/laporan"} className="font-semibold text-[var(--green-ink)] underline">Lihat Laporan Bulanan {label}</Link></div>}
       {sp.err && <div role="alert" className="mb-4 rounded-lg bg-[var(--red-50)] p-3 text-sm text-[var(--red-ink)]">{sp.err}</div>}
 
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 xl:grid-cols-[340px_minmax(0,1fr)]">
