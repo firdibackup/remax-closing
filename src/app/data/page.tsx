@@ -114,7 +114,7 @@ export default async function DataPage({ searchParams }: Props) {
                   <td className="whitespace-nowrap font-mono text-[12px]">{r.closing_code ?? "—"}</td><td className="whitespace-nowrap font-mono text-[12px]">{r.invoice_number ?? "—"}</td>
                   <td className="whitespace-nowrap">{r.bayar_via}</td><td className="num">{r.plafond_kpr == null ? "" : n(r.plafond_kpr)}</td><td>{r.res_comm}</td><td>{r.solo_cobroke}</td><td>{r.psr}</td><td>{r.lsl}</td>
                   {sides ? <SideCells r={r} /> : null}
-                  <td className="min-w-[160px] font-medium"><AgentLink id={r.agent_id} name={r.ma_name} /></td>
+                  <td className="min-w-[160px] font-medium"><AgentLink id={r.agent_id} name={r.ma_name} year={year} /></td>
                   <td className="num">{n(r.nilai_transaksi)}</td><td className="num font-bold">{n(r.komisi_gross)}</td>
                   <td className="num">{n(r.royalti)}</td><td className="num">{n(r.ppn_royalti)}</td><td className="num">{n(r.ssdf)}</td><td className="num">{n(r.ppn_ssdf)}</td>
                   <td className="num">{n(r.pph_royalti)}</td><td className="num">{n(r.pph_ssdf)}</td><td className="num">{n(r.ke_rmi)}</td><td className="num">{n(r.net_komisi)}</td>
