@@ -51,7 +51,11 @@ export default async function DataPage({ searchParams }: Props) {
 
   return (
     <main className="mx-auto max-w-[1400px] p-6">
-      <PageHeader eyebrow="Laporan · master" title={`Data ${year}`} desc={`Setara sheet “${year}” di Master Data. Baris hasil impor tidak punya Closing/Invoice ID; baris baru dari input Genius & Excel menyimpan Closing ID & Invoice ID.`} actions={<DownloadButton href={exportHref} className={btnCls} />} />
+      <PageHeader eyebrow="Laporan · master" title={`Data ${year}`} desc={`Setara sheet “${year}” di Master Data. Baris hasil impor tidak punya Closing/Invoice ID; baris baru dari input Genius & Excel menyimpan Closing ID & Invoice ID.`} actions={<>
+        <DownloadButton href={exportHref} className={btnCls} />
+        {/* Satu file: data setahun urut bulan → kantor + sheet Top MA Closing & GC OFFICE (format "Reporting GC All Office"). */}
+        <DownloadButton href={`/data/export?${new URLSearchParams({ tahun: String(year), lengkap: "1", ...(sides ? {} : { sisi: "0" }) })}`} className={btnPriCls}>Unduh laporan lengkap {year}</DownloadButton>
+      </>} />
       <Card className="mb-4 p-4">
         <NavForm action="/data" className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-[auto_1fr_1fr_1fr_2fr_auto]">
           {sorted ? <><input type="hidden" name="sort" value={sorted.sort} /><input type="hidden" name="dir" value={sorted.dir} /></> : null}
