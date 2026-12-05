@@ -107,7 +107,7 @@ export default async function LaporanPage({ searchParams }: Props) {
                     <td className="whitespace-nowrap font-mono text-[12px]">{r.closing_code ?? "—"}</td>
                     <td className="whitespace-nowrap font-mono text-[12px]">{r.invoice_number ?? "—"}</td>
                     <td className="whitespace-nowrap">{r.bayar_via}</td><td>{r.res_comm}</td><td>{r.solo_cobroke}</td><td>{r.psr}</td><td>{r.lsl}</td>
-                    <td className="min-w-[160px] font-medium"><AgentLink id={r.agent_id} name={r.ma_name} plain={finance} /></td>
+                    <td className="min-w-[160px] font-medium"><AgentLink id={r.agent_id} name={r.ma_name} year={year} plain={finance} /></td>
                     <td className="num">{n(r.nilai_transaksi)}</td>
                     <td className="min-w-[220px]">{r.alamat}</td><td>{r.kantor_cobroke}</td><td>{r.ma_cobroke}</td>
                     {MONEY.map(([k]) => <td key={k} className={`num ${k === "komisi_gross" ? "font-bold" : ""}`}>{n(r[k] as number)}</td>)}
