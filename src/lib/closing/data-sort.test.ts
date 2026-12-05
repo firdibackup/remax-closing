@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { DATA_COLUMNS, parseSides, parseSort, sortDataRows } from "./data-sort.ts";
+import { DATA_COLUMNS, byMonthOffice, parseSides, parseSort, sortDataRows } from "./data-sort.ts";
 import type { LineRow } from "@/lib/supabase/fetch-lines";
 
 const row = (id: string, month: number, induk: string, komisi: number | null, ma: string | null) =>
@@ -27,4 +27,11 @@ test("kolom tidak dikenal = urutan asal; semua kolom tabel punya kunci unik", ()
   assert.deepEqual(parseSort("unit_l", "desc", true), { sort: "unit_l", dir: "desc" });
   assert.equal(parseSides("0"), false);
   assert.equal(parseSides(undefined), true);
+});
+
+test("laporan lengkap: urut bulan → office induk → kantor → tanggal", () => {
+  const r = (id: string, month: number, induk: string, cab: string, tgl: string | null) =>
+    ({ id, periods: { id: "p", month, year: 2026, status: "open" }, offices: { induk_name: induk, cabang_name: cab }, tanggal_transaksi: tgl }) as unknown as LineRow;
+  const out = byMonthOffice([r("a", 10, "EAGLE", "EAGLE_PAKUWON", "2026-10-05"), r("b", 2, "PREMIER", "PREMIER_PIK", null), r("c", 10, "EAGLE", "EAGLE_CITRALAND", "2026-10-20"), r("d", 10, "_360", "_360", "2026-10-01"), r("e", 10, "EAGLE", "EAGLE_CITRALAND", "2026-10-02")]);
+  assert.equal(out.map((x) => x.id).join(""), "bdeca");
 });

@@ -5,7 +5,7 @@ import { BULAN } from "@/components/ui";
 import { KATEGORI_RATES } from "@/lib/closing/calc";
 import type { Cell } from "@/lib/closing/excel-rows";
 import { kategoriOf, type LineRow } from "@/lib/supabase/fetch-lines";
-import type { GcRow } from "@/lib/closing/rekap";
+import { gcByInduk, rankMa, type GcRow } from "@/lib/closing/rekap";
 import { sidesOf } from "@/lib/closing/sides";
 
 // Ekspor .xlsx seperti template (PLAN §9 no. 4 & 6) dan pembaca file upload kantor (no. 9).
@@ -144,6 +144,11 @@ const DATA_COLS: DataCol[] = [
 export function dataYearWorkbook(rows: LineRow[], year: number, opts: { sides: boolean } = { sides: true }): ExcelJS.Workbook {
   const wb = new ExcelJS.Workbook();
   wb.creator = "REMAX HQ Reporting Closing";
+  addDataSheet(wb, rows, year, opts);
+  return wb;
+}
+
+function addDataSheet(wb: ExcelJS.Workbook, rows: LineRow[], year: number, opts: { sides: boolean }) {
   const ws = wb.addWorksheet(String(year), { views: [{ state: "frozen", ySplit: DATA_HEADER_ROW }] });
   const cols = DATA_COLS.filter((c) => opts.sides || !c.side);
   ws.getRow(DATA_HEADER_ROW).values = cols.map((c) => c.h);
@@ -157,6 +162,54 @@ export function dataYearWorkbook(rows: LineRow[], year: number, opts: { sides: b
     ws.getColumn(i + 1).width = c.w;
     if (c.money) ws.getColumn(i + 1).numFmt = MONEY_FMT;
   });
+}
+
+// Laporan lengkap (file "Reporting GC All Office"): sheet data tahun (urut bulan → kantor), "Top MA Closing"
+// (blok per bulan: peringkat MA per office induk berdasarkan GC) dan "GC OFFICE <tahun>" (pivot office × bulan).
+// Rows sudah diurutkan pemanggil; sheet Rekap sengaja tidak dibuat.
+export function fullReportWorkbook(rows: LineRow[], year: number, opts: { sides: boolean }): ExcelJS.Workbook {
+  const wb = new ExcelJS.Workbook();
+  wb.creator = "REMAX HQ Reporting Closing";
+  addDataSheet(wb, rows, year, opts);
+  const months = [...new Set(rows.map((r) => r.periods?.month ?? 0))].filter(Boolean).sort((a, b) => a - b);
+
+  // Top MA Closing: blok 5 kolom per bulan (No | Office Name | MA | Sum of Total Komisi | kosong).
+  const top = wb.addWorksheet("Top MA Closing", { views: [{ state: "frozen", ySplit: 4 }] });
+  const BLOCK = 5;
+  months.forEach((m, i) => {
+    const c = i * BLOCK + 1;
+    const ranked = rankMa(rows, { month: m });
+    top.getCell(1, c + 1).value = "Month";
+    top.getCell(1, c + 2).value = BULAN[m - 1];
+    top.getCell(2, c + 1).value = "Total MA Closing";
+    top.getCell(2, c + 2).value = ranked.length;
+    ["No", "Office Name", "MA", "Sum of Total Komisi"].forEach((h, j) => { const cell = top.getCell(4, c + j); cell.value = h; cell.font = { bold: true }; cell.fill = HEADER_FILL; });
+    ranked.forEach((r, k) => {
+      top.getCell(5 + k, c).value = k + 1;
+      top.getCell(5 + k, c + 1).value = r.induk;
+      top.getCell(5 + k, c + 2).value = r.ma;
+      top.getCell(5 + k, c + 3).value = r.gc;
+    });
+    for (const [j, w] of [[0, 5], [1, 16], [2, 28], [3, 18], [4, 3]] as const) top.getColumn(c + j).width = w;
+    top.getColumn(c + 3).numFmt = MONEY_FMT;
+    top.getRow(1).font = { bold: true };
+  });
+
+  // GC OFFICE: judul seperti pivot di file contoh, hanya bulan yang ada datanya.
+  const gc = wb.addWorksheet(`GC OFFICE ${year}`, { views: [{ state: "frozen", ySplit: 4, xSplit: 1 }] });
+  const offices = gcByInduk(rows);
+  gc.getCell("A3").value = "Sum of Total Komisi";
+  gc.getCell("B3").value = "Month";
+  gc.getRow(4).values = ["Office Name", ...months.map((m) => BULAN[m - 1].toUpperCase()), "Grand Total"];
+  styleHeader(gc.getRow(4));
+  offices.forEach((o, i) => {
+    gc.getRow(5 + i).values = [o.induk, ...months.map((m) => o.series[m - 1] || null), o.total];
+  });
+  const t = gc.getRow(5 + offices.length);
+  t.values = ["Grand Total", ...months.map((m) => offices.reduce((a, o) => a + o.series[m - 1], 0)), offices.reduce((a, o) => a + o.total, 0)];
+  t.font = { bold: true };
+  gc.getColumn(1).width = 24;
+  for (let c = 2; c <= months.length + 2; c++) { gc.getColumn(c).width = 16; gc.getColumn(c).numFmt = MONEY_FMT; }
   return wb;
 }
 // GC Office: No | Office | Januari..Desember | Grand Total (sheet "GC Office <tahun>").

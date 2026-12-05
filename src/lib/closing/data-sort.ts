@@ -67,3 +67,10 @@ export function sortDataRows<T extends LineRow>(rows: T[], s: { sort: string; di
   });
   return keyed.map(([, r]) => r);
 }
+
+// Laporan lengkap: urut bulan → office induk → kantor (REMAX) → tanggal transaksi (stabil untuk sisanya).
+export function byMonthOffice<T extends LineRow>(rows: T[]): T[] {
+  const key = (r: LineRow) => [r.periods?.month ?? 99, r.offices?.induk_name ?? "", r.offices?.cabang_name ?? "", r.tanggal_transaksi ?? "9999"] as const;
+  return rows.map((r, i) => [key(r), i, r] as const).sort(([a, i], [b, j]) =>
+    a[0] - b[0] || collator.compare(a[1], b[1]) || collator.compare(a[2], b[2]) || a[3].localeCompare(b[3]) || i - j).map(([, , r]) => r);
+}
