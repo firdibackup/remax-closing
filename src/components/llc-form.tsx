@@ -1,26 +1,31 @@
 "use client";
 
 import { startTransition, useActionState, useMemo, useState } from "react";
-import { runLlc } from "@/app/actions/llc";
-import type { LlcResult } from "@/lib/llc/service";
+import { deleteLlcSaved, runLlc } from "@/app/actions/llc";
+import type { LlcResult, LlcSaved } from "@/lib/llc/service";
+import { ActionDialog } from "@/components/action-dialog";
 import { PendingButton } from "@/components/spinner";
-import { BULAN, Badge, Card, Kpi, btnCls, btnPriCls, rupiah, selectCls } from "@/components/ui";
+import { BULAN, Badge, Card, Kpi, btnCls, btnPriCls, fmtWib, rupiah, selectCls } from "@/components/ui";
 
 // Laporan REMAX LLC: pilih CSV → sistem mengisi COMMISSIONAMOUNT, LISTING, LISTINGAMOUNT, SALE, SALEAMOUNT → unduh.
-// File dibaca di browser dan dikirim sebagai teks; file aslinya tidak disimpan.
+// File dibaca di browser dan dikirim sebagai teks. Setelah berhasil diisi, file aslinya disimpan di "Upload tersimpan"
+// (satu per periode) dan bisa dibuka lagi; membuka mengisi ulang dengan data closing terbaru.
 
 type Ok = NonNullable<LlcResult>;
 
-export function LlcForm() {
+export function LlcForm({ saved }: { saved: LlcSaved[] }) {
   const [file, setFile] = useState<{ name: string; text: string } | null>(null);
+  const [openKey, setOpenKey] = useState<string | null>(null);
   const [state, action, pending] = useActionState(runLlc, null);
-  const submit = (extra?: FormData) => {
-    if (!file) return;
+  const submit = (extra?: FormData, key?: string) => {
     const fd = extra ?? new FormData();
-    fd.set("csv", file.text);
-    fd.set("file_name", file.name);
+    const useKey = key ?? (file ? null : openKey);
+    if (useKey) fd.set("saved_key", useKey);
+    else if (file) { fd.set("csv", file.text); fd.set("file_name", file.name); }
+    else return;
     startTransition(() => action(fd));
   };
+  const openSaved = (key: string) => { setFile(null); setOpenKey(key); submit(undefined, key); };
 
   return (
     <div className="flex flex-col gap-4">
@@ -31,6 +36,7 @@ export function LlcForm() {
             <input type="file" accept=".csv,text/csv" className={`${selectCls} font-normal`} disabled={pending}
               onChange={async (e) => {
                 const f = e.target.files?.[0];
+                setOpenKey(null);
                 setFile(f ? { name: f.name, text: await f.text() } : null);
               }} />
           </label>
@@ -40,15 +46,54 @@ export function LlcForm() {
         </div>
         <p className="mt-2 text-[12.5px] text-[var(--muted)]">
           Diisi per associate &amp; RES/COMM, YTD Januari s.d. bulan di file, hanya GC dari kantor yang tertulis di baris itu.
-          LS dibagi dua ke Listing &amp; Sale; jumlah transaksi RES tidak menghitung sewa.
+          LS dibagi dua ke Listing &amp; Sale; jumlah transaksi RES tidak menghitung sewa. File yang berhasil diisi otomatis tersimpan di bawah.
         </p>
       </Card>
+
+      <Card>
+        <div className="flex items-center justify-between border-b border-[var(--line-2)] px-5 py-3.5">
+          <h3 className="font-display text-[15px] font-bold">Upload tersimpan</h3>
+          <span className="text-[12.5px] text-[var(--muted)]">Satu file per periode; upload baru di periode yang sama menggantikan.</span>
+        </div>
+        {saved.length ? (
+          <div className="tw">
+            <table className="t">
+              <thead><tr><th>Periode</th><th>File</th><th className="num">Terisi</th><th>Disimpan</th><th /></tr></thead>
+              <tbody>
+                {saved.map((x) => {
+                  const active = state?.ok && state.savedKey === x.key;
+                  return (
+                    <tr key={x.key}>
+                      <td className="whitespace-nowrap font-semibold">{BULAN[x.month - 1]} {x.year}{active ? <span className="ml-1.5"><Badge tone="blue">dibuka</Badge></span> : null}</td>
+                      <td className="text-[12.5px] text-[var(--muted)]">{x.fileName}</td>
+                      <td className="num">{x.filled} / {x.rows}</td>
+                      <td className="whitespace-nowrap text-[12.5px] text-[var(--muted)]">{fmtWib(x.savedAt)}</td>
+                      <td>
+                        <div className="flex items-center justify-end gap-1.5">
+                          <button type="button" disabled={pending} onClick={() => openSaved(x.key)} className={`${btnCls} !px-2.5 !py-1 !text-[12.5px] disabled:opacity-50`}>
+                            {pending && openKey === x.key ? "Membuka…" : "Buka"}
+                          </button>
+                          <ActionDialog label={<span className="text-[var(--red)]">Hapus</span>} triggerClass={`${btnCls} !px-2.5 !py-1 !text-[12.5px]`}
+                            title={`${BULAN[x.month - 1]} ${x.year}`} eyebrow="Hapus file LLC tersimpan" action={deleteLlcSaved} submit="Hapus" danger>
+                            <input type="hidden" name="key" value={x.key} />
+                            <p className="text-[13.5px] text-[var(--ink-2)]">File <b>{x.fileName}</b> dihapus dari Upload tersimpan. Data closing dan pencocokan agen tidak terpengaruh.</p>
+                          </ActionDialog>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        ) : <div className="px-5 py-6 text-center text-[13px] text-[var(--muted)]">Belum ada file tersimpan. Upload file YTDStatUpload di atas.</div>}
+      </Card>
+
       {state && !state.ok ? <div role="alert" className="rounded-[10px] bg-[var(--red-50)] px-3.5 py-2.5 text-[13px] font-semibold text-[var(--red)]">{state.message}</div> : null}
       {state?.ok ? <Result r={state} pending={pending} onChoices={(fd) => submit(fd)} /> : null}
     </div>
   );
 }
-
 function Result({ r, pending, onChoices }: { r: Ok; pending: boolean; onChoices: (fd: FormData) => void }) {
   const [q, setQ] = useState("");
   const rows = useMemo(() => (r.filled ?? []).filter((x) => !q || `${x.office} ${x.associate} ${x.agent}`.toLowerCase().includes(q.toLowerCase())), [r.filled, q]);
