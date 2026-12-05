@@ -31,7 +31,8 @@ export type ReadLine = {
   royaltiFile: number | null; ssdfFile: number | null; keRmiFile: number | null; warns: string[];
   // Nama MA tidak cocok persis: agen yang namanya mirip (HQ memilih, lalu nama file disimpan sebagai alias agen).
   suggestions?: AgentChoice[];
-  // Agen terdaftar di kantor lain pada tanggal transaksi (nama kantornya); ownConfirmed = HQ menyatakan baris ini milik kantor upload.
+  // Agen terdaftar di kantor lain pada tanggal transaksi (nama kantornya); ownConfirmed = HQ menyatakan agennya benar
+  // (agen kantor lain itu memang yang bertransaksi; baris tetap dicatat di kantor upload).
   officeMismatch?: string; ownConfirmed?: boolean;
 };
 export type AgentChoice = { id: string; name: string; office: string | null; local: boolean };
@@ -185,9 +186,9 @@ export async function readExcel(_: ReadResult, fd: FormData): Promise<ReadResult
       const at = officeAt(assignments.get(ag.id) ?? [], r.tanggal);
       const atName = at ? offices.find((x) => x.id === at)?.cabang_name : null;
       if (r.tanggal && at !== office.id) {
+        officeMismatch = atName ?? "kantor lain / tidak aktif";
         if (ownRows.has(r.row)) ownConfirmed = true;
         else {
-          officeMismatch = atName ?? "kantor lain / tidak aktif";
           warns.push(`Pada ${r.tanggal} ${ag.full_name ?? ag.name} terdaftar di ${officeMismatch}, bukan ${office.cabang_name}.`);
         }
       }
@@ -263,7 +264,8 @@ export async function readExcel(_: ReadResult, fd: FormData): Promise<ReadResult
     meta: { company: meta.company, office: meta.office, title: meta.title, royalty: parsed.rates.royalty, ssdf: parsed.rates.ssdf, kategori: fileKat },
     issues, lines, file: fileTotals, system, saveBlock, needsConfirm: otherRows > 0 || dupRows > 0, replaces: excelRows, officeId: office.id,
     ...(removed.length ? { removed } : {}),
-    ...(unmatched.length ? {
+    // Pilihan agen: untuk MA yang belum cocok, dan untuk "Ganti agen" di baris yang agennya terdaftar di kantor lain.
+    ...(unmatched.length || lines.some((l) => l.officeMismatch && !l.ownConfirmed) ? {
       agentChoices: agentList.filter((x) => x.status === "aktif").map(choiceOf)
         .sort((x, y) => Number(y.local) - Number(x.local) || x.name.localeCompare(y.name)),
     } : {}),
@@ -284,7 +286,7 @@ export async function readExcel(_: ReadResult, fd: FormData): Promise<ReadResult
       original: {
         file: file.name, file_row: r.row, office_file: r.office || null, ma_ktp: r.ma_ktp || null, tanggal_file: r.tanggal_raw || null,
         royalti_file: r.royalti_file, ssdf_file: r.ssdf_file, ke_rmi_file: r.ke_rmi_file, warns: lines[i].warns,
-        ...(lines[i].ownConfirmed ? { konfirmasi_kantor: office.cabang_name } : {}),
+        ...(lines[i].ownConfirmed ? { konfirmasi_agen: `${lines[i].agent} (${lines[i].officeMismatch})`, kantor_lapor: office.cabang_name } : {}),
       },
     };
   });
@@ -296,7 +298,7 @@ export async function readExcel(_: ReadResult, fd: FormData): Promise<ReadResult
     .eq("source", "excel").eq("cabang_id", office.id).eq("period_id", period.id).is("batal_at", null)
     .not("id", "in", `(${newIds.join(",")})`).select("id");
   if (rErr) return { ...result, ok: false, message: `Baris baru tersimpan, tetapi upload lama gagal dibatalkan: ${rErr.message}. Batalkan manual di Laporan Bulanan.` };
-  await audit("upload_excel", "commission_lines", office.id, { file: file.name, period_id: period.id, lines: newIds.length, replaced: (replaced ?? []).length, confirm_dup: otherRows > 0 || dupRows > 0, dobel_bulan_lain: dupRows, baris_dihapus: removed.map((r) => r.row), konfirmasi_kantor: [...ownRows] });
+  await audit("upload_excel", "commission_lines", office.id, { file: file.name, period_id: period.id, lines: newIds.length, replaced: (replaced ?? []).length, confirm_dup: otherRows > 0 || dupRows > 0, dobel_bulan_lain: dupRows, baris_dihapus: removed.map((r) => r.row), konfirmasi_agen: [...ownRows] });
   refreshAll();
   const replacedMsg = replaced?.length ? ` ${replaced.length} baris upload sebelumnya dibatalkan.` : "";
   return { ...result, saved: true, saveBlock: "Sudah tersimpan.", message: `${newIds.length} baris ${office.cabang_name} tersimpan ke Laporan Bulanan ${label(period)}.${replacedMsg}` };
