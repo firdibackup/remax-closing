@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { ACCESS_HEADER, FINANCE_COOKIE, isAdminEmail, isBotPath, isBotRequest, isFinancePath, isFinanceToken } from "@/lib/auth";
 import { publicEnv } from "@/lib/supabase/client";
+import { REMEMBER_MAX_AGE, rememberFilters } from "@/lib/remember-filters";
 
 const FINANCE_COOKIE_DAYS = 30;
 
@@ -49,11 +50,23 @@ export async function proxy(request: NextRequest) {
   // getClaims memverifikasi JWT secara lokal (kunci publik JWKS di-cache), tidak bolak-balik ke Supabase Auth
   // di setiap request seperti getUser(). Token kedaluwarsa tetap di-refresh lewat cookie.
   const { data } = await supabase.auth.getClaims();
-  if (isAdminEmail(data?.claims.email)) return response;
-
   const isRead = request.method === "GET" || request.method === "HEAD";
+  // Filter terakhir per halaman (lib/remember-filters.ts): buka menu tanpa query → pilihan terakhir; pilih filter → disimpan.
+  const remember = (res: NextResponse) => {
+    if (!isRead) return res;
+    const r = rememberFilters(pathname, searchParams, (n) => request.cookies.get(n)?.value);
+    if (r.redirect) {
+      const to = NextResponse.redirect(new URL(r.redirect, request.url));
+      for (const c of res.cookies.getAll()) to.cookies.set(c);
+      return to;
+    }
+    for (const [name, value] of r.set ?? []) res.cookies.set(name, value, { httpOnly: true, sameSite: "lax", path: "/", maxAge: REMEMBER_MAX_AGE });
+    return res;
+  };
+  if (isAdminEmail(data?.claims.email)) return remember(response);
+
   if (isRead && isFinancePath(pathname) && isFinanceToken(request.cookies.get(FINANCE_COOKIE)?.value)) {
-    return NextResponse.next({ request: { headers: forwarded("finance") } });
+    return remember(NextResponse.next({ request: { headers: forwarded("finance") } }));
   }
   if (!isRead) return new NextResponse("Sesi habis. Muat ulang halaman lalu login.", { status: 401 });
   const login = new URL("/login", request.url);

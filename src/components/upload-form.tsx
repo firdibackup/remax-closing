@@ -284,7 +284,7 @@ function Result({ r, offices, onClose, failMsg, saving, busy, confirmDup, setCon
           {r.saved ? (
             <Alert lv="green">
               <b>{r.message}</b>{" "}
-              <Link href={period ? `/laporan?tahun=${period.year}&bulan=${period.month}` : "/laporan"} className="font-semibold text-[var(--green-ink)] underline">Lihat Laporan Bulanan</Link>
+              <Link href={period ? `/laporan?${new URLSearchParams({ tahun: String(period.year), bulan: String(period.month), ...(r.officeKategori === "9" || r.officeKategori === "3.5" ? { kat: r.officeKategori } : {}), ...(r.officeName ? { cab: r.officeName } : {}) })}` : "/laporan"} className="font-semibold text-[var(--green-ink)] underline">Lihat Laporan Bulanan {r.officeName} · {period?.label}</Link>
             </Alert>
           ) : null}
           {failMsg ? <Alert lv="red"><b>{failMsg}</b></Alert> : null}
