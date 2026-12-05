@@ -359,16 +359,16 @@ function Result({ r, offices, onClose, failMsg, saving, busy, confirmDup, setCon
                         {w ? l.warns.map((x) => <div key={x} className={`text-[12px] leading-snug ${miss ? "text-[var(--red)]" : "text-[var(--amber)]"}`}>⚠ {x}</div>)
                           : miss ? <div className="text-[12px] leading-snug text-[var(--red)]">⚠ Agen belum cocok</div> : <Badge tone="green">OK</Badge>}
                         {l.ownConfirmed ? (
-                          <div className="mt-1 text-[12px] leading-snug text-[var(--green)]">✓ Dikonfirmasi milik {r.officeName}
+                          <div className="mt-1 text-[12px] leading-snug text-[var(--green)]">✓ Agen dikonfirmasi: {l.agent} ({l.officeMismatch})
                             {r.saved ? null : <> · <button type="button" disabled={busy} onClick={() => rowAction("unown", l.row)} className="underline disabled:opacity-50">batalkan</button></>}
                           </div>
                         ) : null}
                         {r.saved ? null : (
                           <div className="mt-1.5 flex flex-wrap gap-1">
-                            {l.officeMismatch ? (
+                            {l.officeMismatch && !l.ownConfirmed ? (
                               <button type="button" disabled={busy} onClick={() => rowAction("own", l.row)} className={smBtn}
-                                title={`Transaksi ini memang dilaporkan ${r.officeName}; peringatan kantor dihilangkan dan konfirmasinya dicatat.`}>
-                                ✓ Benar, milik {r.officeName}
+                                title={`Agennya memang ${l.agent} dari ${l.officeMismatch}; transaksi tetap dicatat di laporan ${r.officeName}. Peringatan hilang dan konfirmasinya dicatat.`}>
+                                ✓ Benar, {l.agent} ({l.officeMismatch})
                               </button>
                             ) : null}
                             <button type="button" disabled={busy} onClick={() => rowAction("skip", l.row)} className={`${smBtn} !text-[var(--red)]`}
@@ -377,6 +377,9 @@ function Result({ r, offices, onClose, failMsg, saving, busy, confirmDup, setCon
                             </button>
                           </div>
                         )}
+                        {l.officeMismatch && !l.ownConfirmed && !r.saved && l.ma ? (
+                          <SwapAgent ma={l.ma} choices={r.agentChoices ?? []} offices={offices} officeId={r.officeId} busy={busy} onDone={onReread} />
+                        ) : null}
                       </td>
                     </tr>
                   );
@@ -408,6 +411,16 @@ function Result({ r, offices, onClose, failMsg, saving, busy, confirmDup, setCon
         ) : null}
       </div>
     </Card>
+  );
+}
+
+// Agen yang cocok terdaftar di kantor lain dan ternyata orang yang salah: pilih agen yang benar (nama di file jadi alias agen itu).
+function SwapAgent(p: { ma: string; choices: AgentChoice[]; offices: Office[]; officeId?: string; busy: boolean; onDone: () => void }) {
+  const [open, setOpen] = useState(false);
+  return open ? <MatchAgent {...p} /> : (
+    <button type="button" disabled={p.busy} onClick={() => setOpen(true)} className="mt-1 text-[11.5px] text-[var(--muted)] underline disabled:opacity-50">
+      Bukan agen ini? Ganti agen
+    </button>
   );
 }
 
