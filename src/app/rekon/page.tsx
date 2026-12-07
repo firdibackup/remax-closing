@@ -2,7 +2,6 @@ import Link from "next/link";
 import { supabaseClosingAdmin } from "@/lib/supabase/client";
 import { fetchActiveLines, kategoriOf, type LineRow } from "@/lib/supabase/fetch-lines";
 import { loadYear, monthsOfYear, periodValue } from "@/lib/closing/period-data";
-import { ReconForm } from "@/components/admin-forms";
 import { ContactLinks } from "@/components/contact-forms";
 import { FinanceLink } from "@/components/finance-link";
 import { PrintButton } from "@/components/print-button";
@@ -18,7 +17,6 @@ import { botStatusByOffice, loadBotActivity, loadHeldClosings, type OfficeBotSta
 export const dynamic = "force-dynamic";
 
 const TOLERANCE = 2;
-const TONE: Record<string, "green" | "amber" | "gray" | "red"> = { Done: "green", Selisih: "amber", "Belum kirim": "red", Nihil: "gray" };
 type OfficeRow = { id: string; cabang_name: string; induk_name: string; kategori: string; status: string; report_channel: string | null };
 const sum = (rows: LineRow[], k: keyof LineRow) => rows.reduce((a, r) => a + (Number(r[k]) || 0), 0);
 
@@ -169,7 +167,6 @@ export default async function RekonPage({ searchParams }: Props) {
         <Kpi label="Kantor lapor" value={lapor.length} sub={`dari ${all.length} kantor aktif`} />
         <Kpi label="Total SSDF" value={rupiah(tot("ssdf"))} sub="sebelum PPN" />
         <Kpi label="Total Royalty" value={rupiah(tot("royalti"))} sub="sebelum PPN" />
-        <Kpi label="Status cek" value={`${lapor.filter((x) => recon.get(x.o.id)?.status === "Done").length}/${lapor.length}`} sub="kantor lapor berstatus Done" />
       </div>
       <div className="mb-4 grid gap-3 md:grid-cols-2">
         {(["3.5", "9"] as const).map((k) => {
@@ -191,11 +188,11 @@ export default async function RekonPage({ searchParams }: Props) {
       <Card>
         <div className="tw tall">
           <table className="t">
-            <thead><tr><th>No</th><th>Nama Office</th><th>Report In</th><th>Closing ID – Invoice ID</th><th className="num">Baris</th><th className="num">GC</th><th className="num">SSDF</th><th className="num">Royalty</th><th className="num">%</th><th className="num">Ke RMI</th><th className="num">Genius SSDF / Royalty</th><th>Status</th></tr></thead>
+            <thead><tr><th>No</th><th>Nama Office</th><th>Report In</th><th>Closing ID – Invoice ID</th><th className="num">Baris</th><th className="num">GC</th><th className="num">SSDF</th><th className="num">Royalty</th><th className="num">%</th><th className="num">Ke RMI</th><th className="num">Genius SSDF / Royalty</th></tr></thead>
             <tbody>
               {rows.map(({ o, L }, i) => {
-                const st = recon.get(o.id);
-                const badge = st ? <Badge tone={TONE[st.status] ?? "gray"}>{st.status}</Badge> : L.length ? <Badge tone="amber">Belum dicek</Badge> : <Badge tone="red">Belum lapor</Badge>;
+                // Kantor tanpa baris: Nihil (ditandai di Beranda / bot WA) atau belum lapor.
+                const nihil = recon.get(o.id)?.status === "Nihil";
                 const contact = pickPrimary(contacts.get(o.id) ?? []);
                 const bs = botStatus.get(o.id);
                 return (
@@ -207,7 +204,7 @@ export default async function RekonPage({ searchParams }: Props) {
                       {bs ? <BotLine s={bs} /> : null}
                       {held.get(o.id)?.length ? <HeldLines items={held.get(o.id)!} period={periodQ} /> : null}
                     </td>
-                    <td>{L.length ? (o.report_channel === "EXCEL" ? <Badge tone="green">Excel</Badge> : <Badge tone="blue">Genius</Badge>) : <Badge>—</Badge>}</td>
+                    <td>{L.length ? (o.report_channel === "EXCEL" ? <Badge tone="green">Excel</Badge> : <Badge tone="blue">Genius</Badge>) : nihil ? <Badge>Nihil</Badge> : <Badge tone="red">Belum lapor</Badge>}</td>
                     <td className="whitespace-nowrap font-mono text-[12px]">{idsOf(L, imported.get(o.id) ?? []).map((x, j) => <div key={x}>{j + 1}. {x}</div>)}</td>
                     <td className="num">{L.length || ""}</td>
                     <td className="num">{L.length ? fmt(sum(L, "komisi_gross")) : ""}</td>
@@ -216,15 +213,11 @@ export default async function RekonPage({ searchParams }: Props) {
                     <td className="num">{o.kategori === "9" ? "9%" : "3,5%"}</td>
                     <td className="num font-bold">{L.length ? fmt(sum(L, "ke_rmi")) : ""}</td>
                     <td>{L.length ? <GeniusCell L={L} /> : null}</td>
-                    <td>
-                      {periodId && !finance ? <ReconForm periodId={periodId} cabangId={o.id} cabang={o.cabang_name} status={st?.status ?? ""} catatan={st?.catatan ?? ""} badge={badge} /> : badge}
-                      {st?.catatan ? <div className="mt-1 text-[11.5px] text-[var(--muted)]">{st.catatan}</div> : null}
-                    </td>
                   </tr>
                 );
               })}
             </tbody>
-            <tfoot><tr><td /><td colSpan={3}>Total {lapor.length} kantor lapor</td><td className="num">{fmt(inMonth.length)}</td><td className="num">{fmt(tot("komisi_gross"))}</td><td className="num">{fmt(tot("ssdf"))}</td><td className="num">{fmt(tot("royalti"))}</td><td /><td className="num">{fmt(tot("ke_rmi"))}</td><td /><td /></tr></tfoot>
+            <tfoot><tr><td /><td colSpan={3}>Total {lapor.length} kantor lapor</td><td className="num">{fmt(inMonth.length)}</td><td className="num">{fmt(tot("komisi_gross"))}</td><td className="num">{fmt(tot("ssdf"))}</td><td className="num">{fmt(tot("royalti"))}</td><td /><td className="num">{fmt(tot("ke_rmi"))}</td><td /></tr></tfoot>
           </table>
         </div>
       </Card>

@@ -10,24 +10,6 @@ import { normalizePhone } from "@/lib/closing/phone";
 const UUID = /^[0-9a-f-]{36}$/i;
 const done = (msg: string) => { refreshAll(); return ok(msg); };
 
-// Rekonsiliasi: status cek per kantor per periode (closing.recon_status).
-const RECON = ["Done", "Selisih", "Belum kirim", "Nihil"] as const;
-export async function setRecon(_: ActionResult, fd: FormData): Promise<ActionResult> {
-  const period_id = str(fd, "period_id"), cabang_id = str(fd, "cabang_id"), status = str(fd, "status"), catatan = str(fd, "catatan") || null;
-  if (!UUID.test(period_id) || !UUID.test(cabang_id)) return fail("Periode/kantor tidak valid.");
-  const db = supabaseClosingAdmin();
-  if (!status) {
-    const { error } = await db.from("recon_status").delete().eq("period_id", period_id).eq("cabang_id", cabang_id);
-    if (error) return fail(`Gagal menyimpan: ${error.message}`);
-  } else {
-    if (!(RECON as readonly string[]).includes(status)) return fail("Status tidak dikenal.");
-    const { error } = await db.from("recon_status").upsert({ period_id, cabang_id, status, catatan, checked_by: "superadmin", checked_at: new Date().toISOString() });
-    if (error) return fail(`Gagal menyimpan: ${error.message}`);
-  }
-  await audit("rekon_status", "recon_status", `${period_id}:${cabang_id}`, { status: status || null, catatan });
-  return done("Status rekonsiliasi disimpan.");
-}
-
 // Beranda: kantor tanpa closing di periode ini ditandai Nihil (recon_status), hanya selama periode terbuka.
 export async function markNihil(_: ActionResult, fd: FormData): Promise<ActionResult> {
   const period_id = str(fd, "period_id"), cabang_id = str(fd, "cabang_id");
