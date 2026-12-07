@@ -1,7 +1,7 @@
 "use client";
 
 import { ActionDialog, Field, inputCls } from "@/components/action-dialog";
-import { deleteAgent, deleteOffice, markNihil, saveAgent, saveOffice, setPeriodStatus, setRecon } from "@/app/actions/admin";
+import { deleteAgent, deleteOffice, markNihil, saveAgent, saveOffice, setPeriodStatus } from "@/app/actions/admin";
 import { undoTransfer } from "@/app/actions/transfer";
 import { cancelReminderRequest, requestReminder } from "@/app/actions/bot";
 import type { ReactNode } from "react";
@@ -14,17 +14,6 @@ const tomorrowWib = () => new Date(Date.now() + (UNLOCK_DEFAULT_HOURS + WIB_OFFS
 const sel = (name: string, value: string, list: [string, string][]) => (
   <select name={name} defaultValue={value} className={inputCls}>{list.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
 );
-
-export function ReconForm({ periodId, cabangId, cabang, status, catatan, badge }: { periodId: string; cabangId: string; cabang: string; status: string; catatan: string; badge: ReactNode }) {
-  return (
-    <ActionDialog label={badge} triggerClass="rounded-full" title={cabang} eyebrow="Status rekonsiliasi" action={setRecon} submit="Simpan">
-      <input type="hidden" name="period_id" value={periodId} />
-      <input type="hidden" name="cabang_id" value={cabangId} />
-      <Field label="Status">{sel("status", status, [["", "Belum dicek"], ["Done", "Done"], ["Selisih", "Selisih"], ["Belum kirim", "Belum kirim"], ["Nihil", "Nihil"]])}</Field>
-      <Field label="Catatan"><input name="catatan" defaultValue={catatan} placeholder="mis. selisih Rp2 pembulatan" className={inputCls} /></Field>
-    </ActionDialog>
-  );
-}
 
 export function NihilButton({ periodId, cabangId, cabang, periodLabel }: { periodId: string; cabangId: string; cabang: string; periodLabel: string }) {
   return (
