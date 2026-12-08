@@ -63,10 +63,18 @@ export type GeniusInvoice = {
 export type GeniusEmployee = {
   employeeId: string;
   employeeCode: string | null;
+  tempEmployeeCode?: string | null;
+  officeId?: string | null;
+  userId?: string | null;
   status: string;
-  user: { name: string | null; nickName: string | null; profilePic: string | null } | null;
+  createdAt?: string | null;
+  user: {
+    name: string | null; nickName: string | null; profilePic: string | null;
+    firstName?: string | null; middleName?: string | null; lastName?: string | null;
+  } | null;
   // Hanya ada kalau diminta includeData=office (pencarian agen di Verifikasi impor tahunan).
   office?: { officeCode: string | null; officeName: string | null } | null;
+  employeeRole?: { actionRemark?: string | null }[] | null;
 };
 
 // Hasil pencarian agen Genius (tanpa data pribadi: tanpa email/telepon/alamat/NIK).
