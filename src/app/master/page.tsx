@@ -84,7 +84,7 @@ export default async function MasterPage({ searchParams }: Props) {
   return (
     <main className="mx-auto max-w-[1400px] p-6">
       <PageHeader eyebrow="Pengaturan" title="Master Kantor & Agen" desc="Kelola kantor (kategori tarif, kanal lapor, kontak admin) dan agen (role, status, pindah kantor). Agen dan kantor baru tidak pernah dibuat otomatis. Semua perubahan tercatat di log."
-        actions={<><OfficeForm label="+ Kantor" triggerClass={btnPriCls} /><AgentForm label="+ Agen" offices={activeOffices} triggerClass={btnPriCls} /><Link href="/transfer" className={btnCls}>Pindah kantor agen</Link></>} />
+        actions={<><OfficeForm label="+ Kantor" triggerClass={btnPriCls} /><AgentForm label="+ Agen" offices={activeOffices} triggerClass={btnPriCls} /><Link href="/transfer" className={btnCls}>Pindah kantor agen</Link><Link href="/master/cek-genius" className={btnCls}>Cek ke Genius</Link></>} />
       <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Kpi label="Kantor aktif" value={activeOffices.length} sub={`${offices.length} total`} />
         <Kpi label="Kategori 3,5%" value={activeOffices.filter((o) => o.kategori === "3.5").length} sub={`9%: ${activeOffices.filter((o) => o.kategori === "9").length}`} />
