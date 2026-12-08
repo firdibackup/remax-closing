@@ -12,6 +12,8 @@ import { defaultPeriod, periodState, pickerPeriods } from "@/lib/closing/periods
 import { loadPeriods, periodValue, type PeriodRow } from "@/lib/closing/period-data";
 import { freshLines, isReady, type ClosingPreview, type NewLine } from "@/lib/genius/pull";
 import { supabaseClosingAdmin } from "@/lib/supabase/client";
+import { reviewAgentCodes, type NewAgentHint } from "@/lib/genius/agent-review";
+import { AgentReviewList, ChangeCodeButton } from "@/components/agent-review";
 
 // Input Closing Genius (PLAN §3.5a, §9 no. 3): tempel Closing ID → tarik dari Genius → pratinjau per kantor → simpan.
 export const dynamic = "force-dynamic";
@@ -75,10 +77,12 @@ export default async function InputPage({ searchParams }: Props) {
   const nInvoices = new Set(fresh.map((l) => l.invoice_number)).size;
   const holdCount = previews.reduce((s, p) => s + p.holds.length, 0);
   const groups = groupByOffice(previews);
-  const [contacts, saved] = await Promise.all([
+  const [contacts, saved, review] = await Promise.all([
     loadContacts(groups.flatMap((g) => (g.cabangId ? [g.cabangId] : []))),
     period ? loadSaved(period.id) : Promise.resolve(new Map<string, SavedLine[]>()),
+    reviewAgentCodes(previews.flatMap((p) => p.agentCodes)),
   ]);
+  const hints = new Map(review.newAgents.map((h) => [h.code, h]));
   const step = !codes.length ? 2 : 3;
   const label = period ? periodLabel(period) : "—";
 
@@ -143,10 +147,17 @@ export default async function InputPage({ searchParams }: Props) {
                 </div>
               </div>
               {!writable ? <div className="mx-5 mt-4 rounded-lg bg-[var(--red-50)] px-3 py-2 text-[13px] text-[var(--red-ink)]">Periode {label} terkunci. Pilih periode terbuka atau buka kunci di <Link href="/periode">Periode &amp; Cut-off</Link>.</div> : null}
+              {review.items.length ? (
+                <div className="border-b border-[var(--line-2)] bg-[var(--amber-25)] px-5 py-4">
+                  <h3 className="font-display text-[15px] font-bold text-[var(--amber-ink)]">⚠ Data agen berbeda dengan Genius · {review.items.length} agen</h3>
+                  <p className="mb-3 text-[12.5px] text-[var(--ink-2)]">Tinjau per kolom: perbaiki master, atau abaikan kalau master sudah benar. Closing tetap bisa disimpan; laporan memakai nama &amp; kantor dari master.</p>
+                  <AgentReviewList items={review.items} offices={review.offices} />
+                </div>
+              ) : null}
               <div className="px-5 py-4">
                 <h3 className="mb-1 font-display text-[15px] font-bold">1. Closing &amp; invoice per kantor</h3>
                 <p className="mb-3 text-[12.5px] text-[var(--muted)]">Dikelompokkan otomatis dari kantor agen pada tanggal closing.</p>
-                {groups.map((g) => <OfficeGroup key={g.key} g={g} contacts={contacts} offices={offices} />)}
+                {groups.map((g) => <OfficeGroup key={g.key} g={g} contacts={contacts} offices={offices} hints={hints} />)}
               </div>
               <div className="border-t border-[var(--line-2)] px-5 py-4">
                 <h3 className="mb-2.5 font-display text-[15px] font-bold">2. Hitungan baris baru</h3>
@@ -193,7 +204,7 @@ export default async function InputPage({ searchParams }: Props) {
   );
 }
 
-function OfficeGroup({ g, contacts, offices }: { g: Group; contacts: Map<string, Contact[]>; offices: OfficeOpt[] }) {
+function OfficeGroup({ g, contacts, offices, hints }: { g: Group; contacts: Map<string, Contact[]>; offices: OfficeOpt[]; hints: Map<string, NewAgentHint> }) {
   const admin = g.cabangId ? pickPrimary(contacts.get(g.cabangId) ?? []) : undefined;
   return (
     <div className="mb-4">
@@ -204,12 +215,12 @@ function OfficeGroup({ g, contacts, offices }: { g: Group; contacts: Map<string,
         </div>
         {admin ? <ContactLinks contact={admin} /> : g.cabangId ? <span className="text-[12px] text-[var(--muted)]">kontak belum ada (Master → Kantor)</span> : null}
       </div>
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5">{g.items.map((p) => <PreviewCard key={p.closingCode} p={p} offices={offices} />)}</div>
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5">{g.items.map((p) => <PreviewCard key={p.closingCode} p={p} offices={offices} hints={hints} />)}</div>
     </div>
   );
 }
 
-function PreviewCard({ p, offices }: { p: ClosingPreview; offices: OfficeOpt[] }) {
+function PreviewCard({ p, offices, hints }: { p: ClosingPreview; offices: OfficeOpt[]; hints: Map<string, NewAgentHint> }) {
   const fresh = freshLines(p);
   const allReported = p.invoices.length > 0 && p.invoices.every((invoice) => p.reported.includes(invoice.number));
   return (
@@ -226,17 +237,23 @@ function PreviewCard({ p, offices }: { p: ClosingPreview; offices: OfficeOpt[] }
         <div className="mb-2 rounded-lg bg-[var(--red-50)] p-3 text-sm text-[var(--red-ink)]">
           <div className="mb-1 font-semibold">Lengkapi master dulu (tidak ditambahkan otomatis):</div>
           <ul className="grid gap-1.5">
-            {p.holds.map((h, i) => (
+            {p.holds.map((h, i) => {
+              const hint = h.kind === "agen" ? hints.get(h.code) : undefined;
+              return (
               <li key={i} className="flex flex-wrap items-center gap-2">
                 {h.kind === "agen" && !h.code
                   // Tanpa Agent ID di Genius, agen tidak bisa dicocokkan walau ditambahkan ke master.
                   ? <span>Agen <b>{h.name}</b> tidak punya Agent ID (employeeCode) di Genius. Lengkapi dulu di Genius, lalu tarik ulang.</span>
                   : <span>{h.kind === "agen" ? "Agen" : "Kantor"} <b>{h.name}</b> {h.code && <span className="font-mono">({h.code})</span>} belum ada di master</span>}
                 {h.kind === "agen" && !h.code ? null : h.kind === "agen"
-                  ? <AgentForm label="Tambahkan ke master" triggerClass={linkBtn} offices={offices} officeId={h.officeId} initial={{ employee_code: h.code, name: h.name, full_name: h.name, sheet_name: h.name }} />
+                  // Isian awal dari nama depan/belakang & panggilan Genius, bukan kolom nama (bisa salah isi, kasus A26290).
+                  ? <AgentForm label="Tambahkan ke master" triggerClass={linkBtn} offices={offices} officeId={h.officeId} initial={hint ? { employee_code: h.code, name: hint.name, full_name: hint.fullName, sheet_name: hint.fullName } : { employee_code: h.code, name: h.name, full_name: h.name, sheet_name: h.name }} />
                   : <OfficeForm label="Tambahkan ke master" triggerClass={linkBtn} initial={{ office_code: h.code }} />}
+                {hint?.oldCode ? <><span>atau, kalau ini agen lama</span><ChangeCodeButton agentId={hint.oldCode.agentId} from={hint.oldCode.code} to={h.code} name={hint.oldCode.name} /></> : null}
+                {hint?.warnings.length ? <ul className="basis-full list-disc pl-5 text-[12.5px] text-[var(--amber-ink)]">{hint.warnings.map((w) => <li key={w}>{w}</li>)}</ul> : null}
               </li>
-            ))}
+              );
+            })}
           </ul>
         </div>
       )}
