@@ -60,6 +60,7 @@ export type ClosingPreview = {
   warnings: string[];
   selectedInvoice: string | null;
   reported: string[]; // invoice yang sudah pernah dilaporkan, diisi previewClosings; dilewati saat simpan
+  agentCodes: string[]; // Agent ID agen REMAX di closing ini, untuk Tinjau perbedaan data agen
 };
 
 export const freshLines = (p: ClosingPreview) => p.lines.filter((l) => l.invoice_number === p.selectedInvoice);
@@ -183,7 +184,7 @@ function resolve(side: Side, ctx: Context, closingCode: string, iso: string): Re
 }
 
 export async function buildClosingPreview(closingCode: string, ctx: Context): Promise<ClosingPreview> {
-  const base: ClosingPreview = { closingCode, error: null, closingId: null, holds: [], lines: [], invoices: [], cobroke: false, warnings: [], reported: [], selectedInvoice: null };
+  const base: ClosingPreview = { closingCode, error: null, closingId: null, holds: [], lines: [], invoices: [], cobroke: false, warnings: [], reported: [], selectedInvoice: null, agentCodes: [] };
   const c = await findClosingByCode(closingCode);
   if (!c) return { ...base, error: "Closing ID tidak ditemukan di API Genius. Kalau di aplikasi Genius ada, data server API belum diperbarui (hubungi admin sistem)." };
 
@@ -224,7 +225,8 @@ export async function buildClosingPreview(closingCode: string, ctx: Context): Pr
           nilai_transaksi: num(c.sellingPrice) || dpp,
           alamat: c.listingMetadata?.title ?? "",
           kantor_cobroke: other ? (otherIsExternal ? other.side.person.office?.officeName ?? null : other.office?.cabang_name ?? null) : null,
-          ma_cobroke: other ? other.side.person.agent?.name ?? null : null,
+          // Agen REMAX pasangan: nama master (kolom nama Genius bisa salah isi, kasus A26290); pihak luar: nama dari Genius.
+          ma_cobroke: other ? (other.agent ? other.agent.full_name?.trim() || other.agent.name : other.side.person.agent?.name ?? null) : null,
           komisi_gross: amounts.komisi_gross,
           royalty_rate: Number(office.royalty_rate),
           ssdf_rate: Number(office.ssdf_rate),
@@ -244,5 +246,6 @@ export async function buildClosingPreview(closingCode: string, ctx: Context): Pr
     }
   }
   const warnings = [...new Set(resolved.flatMap(rateWarnings))];
-  return { ...base, closingId: c.closingId ?? null, holds, lines, invoices: invoiceRows, cobroke, warnings };
+  const agentCodes = [...new Set(resolved.flatMap((r) => (r.side.person.type === "INTERNAL" && r.side.person.agent?.employeeCode ? [r.side.person.agent.employeeCode] : [])))];
+  return { ...base, closingId: c.closingId ?? null, holds, lines, invoices: invoiceRows, cobroke, warnings, agentCodes };
 }

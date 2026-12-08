@@ -7,6 +7,7 @@ import type {
   GeniusEnvelope,
   GeniusPaged,
 } from "@/lib/genius/types";
+import { toPerson } from "@/lib/genius/agent-diff";
 
 // Server-only: kredensial Genius hanya dibaca dari environment server, tidak pernah ke browser.
 // Login memakai POST /auth/signin lalu token Bearer dipakai untuk request berikutnya.
@@ -102,8 +103,42 @@ export async function findClosingByCode(closingCode: string): Promise<GeniusClos
 // Agen per employeeCode (mis. A24277). search= juga mencocokkan nama, jadi kode dicocokkan persis.
 export async function findEmployeeByCode(employeeCode: string): Promise<GeniusEmployee | null> {
   const code = employeeCode.trim().toUpperCase();
-  const json = await geniusGet<GeniusEnvelope<GeniusPaged<GeniusEmployee>>>("/employees", { search: code, limit: "10" });
+  const json = await geniusGet<GeniusEnvelope<GeniusPaged<GeniusEmployee>>>("/employees", { search: code, limit: "10", includeData: "office" });
   return (json.payload?.results ?? []).find((e) => e.employeeCode?.toUpperCase() === code) ?? null;
+}
+
+// Akun Genius lain milik orang yang sama (userId sama), dicari lewat nama; untuk agen pindah kantor dengan kode baru.
+export async function employeesOfUser(userId: string, nameHint: string): Promise<GeniusEmployee[]> {
+  const search = nameHint.trim().split(/s+/)[0] ?? "";
+  if (!userId || search.length < 2) return [];
+  const json = await geniusGet<GeniusEnvelope<GeniusPaged<GeniusEmployee>>>("/employees", { search, limit: "50", includeData: "office" });
+  return (json.payload?.results ?? []).filter((e) => e.userId === userId);
+}
+
+// Semua akun agen Genius (±2.200) untuk Cek ke Genius di Master Agen. Tanpa includeData=office (lebih cepat dan
+// tidak melewatkan akun tanpa relasi kantor); kantor dicocokkan lewat officeId dari GET /offices.
+// payload.count Genius = jumlah di halaman itu (bukan total), jadi halaman diambil per kelompok paralel sampai ada yang tidak penuh.
+const EMPLOYEE_PAGE = 500;
+const EMPLOYEE_BATCH = 4;
+const EMPLOYEE_MAX_PAGES = 20;
+type GeniusOfficeRow = { officeId: string; officeCode: string | null; officeName: string | null };
+export async function listAllEmployees(): Promise<GeniusEmployee[]> {
+  const page = (i: number) => geniusGet<GeniusEnvelope<GeniusPaged<GeniusEmployee>>>("/employees", { limit: String(EMPLOYEE_PAGE), offset: String(i * EMPLOYEE_PAGE) });
+  const officesReq = geniusGet<GeniusEnvelope<GeniusPaged<GeniusOfficeRow>>>("/offices", { limit: "1000" });
+  const rows: GeniusEmployee[] = [];
+  for (let start = 0; ; start += EMPLOYEE_BATCH) {
+    if (start >= EMPLOYEE_MAX_PAGES) throw new Error("Daftar agen Genius melebihi batas halaman; naikkan EMPLOYEE_MAX_PAGES.");
+    const batch = await Promise.all(Array.from({ length: EMPLOYEE_BATCH }, (_, i) => page(start + i)));
+    const lists = batch.map((j) => j.payload?.results ?? []);
+    const shortAt = lists.findIndex((l) => l.length < EMPLOYEE_PAGE);
+    rows.push(...(shortAt < 0 ? lists : lists.slice(0, shortAt + 1)).flat());
+    if (shortAt >= 0) break;
+  }
+  const officeById = new Map(((await officesReq).payload?.results ?? []).map((o) => [o.officeId, o]));
+  return rows.map((e) => {
+    const o = e.officeId ? officeById.get(e.officeId) : undefined;
+    return o ? { ...e, office: { officeCode: o.officeCode, officeName: o.officeName } } : e;
+  });
 }
 
 // Cari agen (kode atau satu kata nama; nama lengkap sering tidak ketemu). Maks. 10, hanya field non-pribadi.
@@ -113,7 +148,8 @@ export async function searchEmployees(q: string): Promise<GeniusEmployeeHit[]> {
   const json = await geniusGet<GeniusEnvelope<GeniusPaged<GeniusEmployee>>>("/employees", { search, limit: "10", includeData: "office" });
   return (json.payload?.results ?? []).flatMap((e) => (e.employeeCode ? [{
     employeeCode: e.employeeCode.toUpperCase(),
-    name: e.user?.name ?? null,
+    // Nama depan/tengah/belakang lebih bisa dipercaya daripada kolom nama (kasus A26290).
+    name: toPerson(e)?.fullName || e.user?.name || null,
     nickName: e.user?.nickName ?? null,
     status: e.status,
     officeCode: e.office?.officeCode ?? null,
