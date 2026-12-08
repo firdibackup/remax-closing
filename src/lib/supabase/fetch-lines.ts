@@ -12,7 +12,7 @@ export const LINE_SELECT =
   + "royalti,ppn_royalti,pph_royalti,total_royalti,ssdf,ppn_ssdf,pph_ssdf,total_ssdf,ke_rmi,net_komisi,"
   + "tanggal_transaksi,plafond_kpr,komisi_pct,ssdf_rate,"
   + "genius_royalti:original->>genius_royalti,genius_ssdf:original->>genius_ssdf,upload_file:original->>file,"
-  + "offices!cabang_id(induk_name,cabang_name),periods!period_id!inner(id,month,year,status)";
+  + "offices!cabang_id(induk_name,cabang_name,office_code),periods!period_id!inner(id,month,year,status)";
 
 export type LineRow = {
   id: string;
@@ -50,7 +50,7 @@ export type LineRow = {
   genius_royalti: string | null; // pembanding rekon dari Genius (hanya baris input Genius)
   genius_ssdf: string | null;
   upload_file: string | null; // nama file upload Excel (baris source=excel)
-  offices: { induk_name: string; cabang_name: string } | null;
+  offices: { induk_name: string; cabang_name: string; office_code?: string | null } | null;
   periods: { id: string; month: number; year: number; status: string } | null;
 };
 
