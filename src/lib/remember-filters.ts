@@ -24,7 +24,8 @@ export const REMEMBER_MAX_AGE = 30 * 86400;
 const pageCookie = (path: string) => `flt_${path === "/" ? "beranda" : path.slice(1).replace(/[^a-z0-9]/gi, "_")}`;
 const pick = (src: URLSearchParams, keys: string[]) => {
   const out = new URLSearchParams();
-  for (const k of keys) { const v = src.get(k); if (v !== null && v !== "") out.set(k, v); }
+  // getAll: filter yang bisa berisi beberapa nilai (mis. ?cab=A&cab=B di Laporan) ikut diingat semua.
+  for (const k of keys) for (const v of src.getAll(k)) if (v !== "") out.append(k, v);
   return out;
 };
 
