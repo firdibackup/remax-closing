@@ -74,3 +74,12 @@ export function byMonthOffice<T extends LineRow>(rows: T[]): T[] {
   return rows.map((r, i) => [key(r), i, r] as const).sort(([a, i], [b, j]) =>
     a[0] - b[0] || collator.compare(a[1], b[1]) || collator.compare(a[2], b[2]) || a[3].localeCompare(b[3]) || i - j).map(([, , r]) => r);
 }
+
+// Laporan Bulanan (layar & unduhan): urut kantor (office induk → kantor REMAX) → nomor Closing ID (angka dibaca sebagai
+// angka: /0009 sebelum /0010) → Invoice ID. Baris tanpa Closing ID (mis. upload Excel lama) di akhir kantornya, urut tanggal.
+export function byOfficeClosing<T extends LineRow>(rows: T[]): T[] {
+  const key = (r: LineRow) => [r.offices?.induk_name ?? "", r.offices?.cabang_name ?? "", r.closing_code ?? "", r.invoice_number ?? "", r.tanggal_transaksi ?? "9999"] as const;
+  return rows.map((r, i) => [key(r), i, r] as const).sort(([a, i], [b, j]) =>
+    collator.compare(a[0], b[0]) || collator.compare(a[1], b[1]) || (!a[2] !== !b[2] ? (a[2] ? -1 : 1) : collator.compare(a[2], b[2]))
+    || collator.compare(a[3], b[3]) || a[4].localeCompare(b[4]) || i - j).map(([, , r]) => r);
+}
