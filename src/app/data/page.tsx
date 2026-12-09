@@ -1,6 +1,7 @@
 import { SOURCES, fetchActiveLines, filterDataRows } from "@/lib/supabase/fetch-lines";
 import { BULAN, Card, PageHeader, SourceBadge, btnCls, btnPriCls, rupiah, fmt, selectCls } from "@/components/ui";
 import { DownloadButton, NavForm, NavSubmit } from "@/components/pending";
+import { GoogleSheetButton } from "@/components/google-sheet-button";
 import Link from "next/link";
 import { AgentLink } from "@/components/agent-link";
 import { AutoSubmitSelect } from "@/components/auto-submit-select";
@@ -48,13 +49,20 @@ export default async function DataPage({ searchParams }: Props) {
   const link = (p: number) => `/data?${new URLSearchParams({ ...params, ...sortParams, page: String(p) })}`;
   // Ekspor mengikuti filter dan urutan yang sedang tampil.
   const exportHref = `/data/export?${new URLSearchParams({ ...params, ...sortParams })}`;
+  const fullHref = `/data/export?${new URLSearchParams({ tahun: String(year), lengkap: "1", ...(sides ? {} : { sisi: "0" }) })}`;
+  // Kirim ke Google Sheets: aktif kalau NEXT_PUBLIC_GOOGLE_CLIENT_ID (OAuth Client ID Google Cloud) sudah diisi di Vercel.
+  const googleId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
 
   return (
     <main className="mx-auto max-w-[1400px] p-6">
       <PageHeader eyebrow="Laporan · master" title={`Data ${year}`} desc={`Setara sheet “${year}” di Master Data. Baris hasil impor tidak punya Closing/Invoice ID; baris baru dari input Genius & Excel menyimpan Closing ID & Invoice ID.`} actions={<>
         <DownloadButton href={exportHref} className={btnCls} />
         {/* Satu file: data setahun urut bulan → kantor + sheet Top MA Closing & GC OFFICE (format "Reporting GC All Office"). */}
-        <DownloadButton href={`/data/export?${new URLSearchParams({ tahun: String(year), lengkap: "1", ...(sides ? {} : { sisi: "0" }) })}`} className={btnPriCls}>Unduh laporan lengkap {year}</DownloadButton>
+        <DownloadButton href={fullHref} className={btnPriCls}>Unduh laporan lengkap {year}</DownloadButton>
+        {googleId ? <>
+          <GoogleSheetButton href={exportHref} clientId={googleId} className={btnCls}>Data ini → Google Sheets</GoogleSheetButton>
+          <GoogleSheetButton href={fullHref} clientId={googleId} className={btnCls}>Laporan lengkap → Google Sheets</GoogleSheetButton>
+        </> : null}
       </>} />
       <Card className="mb-4 p-4">
         <NavForm action="/data" className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-[auto_1fr_1fr_1fr_2fr_auto]">

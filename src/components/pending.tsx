@@ -86,7 +86,7 @@ export function LinkPendingHint() {
 }
 
 // --- Tombol unduh .xlsx: ambil file lewat fetch supaya status "Menyiapkan…" tampil sampai file siap. ---
-const fileName = (cd: string | null, fallback: string) => {
+export const fileName = (cd: string | null, fallback: string) => {
   const star = cd?.match(/filename\*=UTF-8''([^;]+)/i)?.[1];
   if (star) {
     try {
