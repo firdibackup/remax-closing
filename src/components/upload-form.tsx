@@ -465,7 +465,7 @@ function MatchAgent({ ma, suggestions, choices, offices, officeId, busy, onDone 
           <div className="mt-0.5 flex flex-wrap gap-1">
             {sorted.map((s) => (
               <button key={s.id} type="button" disabled={off} onClick={() => choose(s.id)}
-                title={s.local ? "Agen kantor ini" : undefined}
+                title={s.local ? "Agen kantor ini / satu induk" : undefined}
                 className={`${smBtn} ${s.local ? "!font-bold" : "!font-normal"}`}>
                 {s.name} · {s.office ?? "kantor lain"}
               </button>
@@ -485,7 +485,7 @@ function MatchAgent({ ma, suggestions, choices, offices, officeId, busy, onDone 
               <li key={c.id} id={`${id}-${i}`} role="option" aria-selected={i === active}
                 onMouseDown={(e) => e.preventDefault()} onMouseEnter={() => setActive(i)} onClick={() => !off && choose(c.id)}
                 className={`cursor-pointer truncate rounded px-1.5 py-1 ${i === active ? "bg-[var(--blue-50)] text-[var(--blue-ink)]" : ""} ${c.local ? "font-bold" : ""}`}
-                title={c.local ? "Agen kantor ini" : undefined}>
+                title={c.local ? "Agen kantor ini / satu induk" : undefined}>
                 {c.name} <span className="font-normal text-[var(--muted)]">· {c.office ?? "tanpa kantor"}</span>
               </li>
             )) : <li className="px-1.5 py-1 text-[var(--muted)]">Tidak ketemu. Tambah agen baru di bawah.</li>}

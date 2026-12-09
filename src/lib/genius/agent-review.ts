@@ -46,42 +46,44 @@ export async function ignoreDiff(code: string, field: string, sig: string): Prom
 type AgentRow = { id: string; employee_code: string; name: string; full_name: string | null; sheet_name: string | null; aliases: string[] | null; status: string };
 type AsgRow = { agent_id: string; office_id: string; start_date: string };
 
-export async function loadMasterAgents(): Promise<{ agents: MasterAgent[]; offices: OfficeOpt[] }> {
+export async function loadMasterAgents(): Promise<{ agents: MasterAgent[]; offices: OfficeOpt[]; indukOfCode: Map<string, Set<string>> }> {
   const db = supabaseClosingAdmin();
   const [ag, asg, of] = await Promise.all([
     db.from("agents").select("id,employee_code,name,full_name,sheet_name,aliases,status").limit(5000),
     db.from("agent_assignments").select("agent_id,office_id,start_date").is("end_date", null).limit(10000),
-    db.from("offices").select("id,office_code,cabang_name,status").order("cabang_name").limit(1000),
+    db.from("offices").select("id,office_code,cabang_name,induk_name,status").order("cabang_name").limit(1000),
   ]);
   for (const r of [ag, asg, of]) if (r.error) throw new Error(`Gagal baca master: ${r.error.message}`);
   // Semua kantor untuk kantor saat ini (termasuk yang sudah tutup); tujuan pindah hanya kantor aktif.
-  const all = (of.data ?? []) as (OfficeOpt & { status: string })[];
+  const all = (of.data ?? []) as (OfficeOpt & { status: string; induk_name: string })[];
+  const indukOfCode = new Map<string, Set<string>>();
+  for (const o of all) if (o.office_code) indukOfCode.set(o.office_code, (indukOfCode.get(o.office_code) ?? new Set()).add(o.induk_name));
   const officeById = new Map(all.map((o) => [o.id, o]));
   const offices = all.filter((o) => o.status === "aktif").map(({ id, office_code, cabang_name }) => ({ id, office_code, cabang_name }));
   const current = new Map<string, AsgRow>();
   for (const a of (asg.data ?? []) as AsgRow[]) if (!current.has(a.agent_id) || current.get(a.agent_id)!.start_date < a.start_date) current.set(a.agent_id, a);
   const agents = ((ag.data ?? []) as AgentRow[]).map((a): MasterAgent => {
     const o = officeById.get(current.get(a.id)?.office_id ?? "");
-    return { id: a.id, code: a.employee_code.toUpperCase(), name: a.name, fullName: a.full_name, sheetName: a.sheet_name, aliases: a.aliases ?? [], status: a.status, officeCode: o?.office_code ?? null, officeName: o?.cabang_name ?? null };
+    return { id: a.id, code: a.employee_code.toUpperCase(), name: a.name, fullName: a.full_name, sheetName: a.sheet_name, aliases: a.aliases ?? [], status: a.status, officeCode: o?.office_code ?? null, officeName: o?.cabang_name ?? null, officeInduk: o?.induk_name ?? null };
   });
-  return { agents, offices };
+  return { agents, offices, indukOfCode };
 }
 
-function review(m: MasterAgent, person: GeniusPerson | null, others: MasterAgent[], sameUser: GeniusPerson[], ignored: Record<string, string>): ReviewItem | null {
-  const diffs = diffAgent(m, person, { others, sameUser }).filter((d) => ignored[ignoreKey(m.code, d.field)] !== d.sig);
+function review(m: MasterAgent, person: GeniusPerson | null, others: MasterAgent[], sameUser: GeniusPerson[], ignored: Record<string, string>, indukOfCode: Map<string, Set<string>>): ReviewItem | null {
+  const diffs = diffAgent(m, person, { others, sameUser, indukOfCode }).filter((d) => ignored[ignoreKey(m.code, d.field)] !== d.sig);
   return diffs.length ? { agentId: m.id, code: m.code, name: m.fullName || m.name, diffs } : null;
 }
 
 // Semua agen master (Master → Cek ke Genius).
 export async function reviewAllAgents(): Promise<{ items: ReviewItem[]; offices: OfficeOpt[]; geniusCount: number }> {
-  const [{ agents, offices }, employees, ignored] = await Promise.all([loadMasterAgents(), listAllEmployees(), loadIgnored()]);
+  const [{ agents, offices, indukOfCode }, employees, ignored] = await Promise.all([loadMasterAgents(), listAllEmployees(), loadIgnored()]);
   const people = employees.map(toPerson).filter((p): p is GeniusPerson => !!p);
   const byCode = new Map(people.map((p) => [p.code, p]));
   const byUser = new Map<string, GeniusPerson[]>();
   for (const p of people) if (p.userId) byUser.set(p.userId, [...(byUser.get(p.userId) ?? []), p]);
   const items = agents.flatMap((m) => {
     const p = byCode.get(m.code) ?? null;
-    const r = review(m, p, agents, p?.userId ? byUser.get(p.userId) ?? [] : [], ignored);
+    const r = review(m, p, agents, p?.userId ? byUser.get(p.userId) ?? [] : [], ignored, indukOfCode);
     return r ? [r] : [];
   });
   return { items, offices, geniusCount: people.length };
@@ -91,7 +93,7 @@ export async function reviewAllAgents(): Promise<{ items: ReviewItem[]; offices:
 export async function reviewAgentCodes(codes: string[]): Promise<{ items: ReviewItem[]; newAgents: NewAgentHint[]; offices: OfficeOpt[] }> {
   const unique = [...new Set(codes.map((c) => c.toUpperCase()).filter(Boolean))];
   if (!unique.length) return { items: [], newAgents: [], offices: [] };
-  const [{ agents, offices }, ignored] = await Promise.all([loadMasterAgents(), loadIgnored()]);
+  const [{ agents, offices, indukOfCode }, ignored] = await Promise.all([loadMasterAgents(), loadIgnored()]);
   const byCode = new Map(agents.map((a) => [a.code, a]));
   const masterCodes = new Set(byCode.keys());
   const items: ReviewItem[] = [];
@@ -106,7 +108,7 @@ export async function reviewAgentCodes(codes: string[]): Promise<{ items: Review
       ? (await employeesOfUser(person.userId, person.nickName || person.fullName).catch(() => [])).map(toPerson).filter((p): p is GeniusPerson => !!p)
       : [];
     if (m) {
-      const r = review(m, person, agents, sameUser, ignored);
+      const r = review(m, person, agents, sameUser, ignored, indukOfCode);
       if (r) items.push(r);
       return;
     }
