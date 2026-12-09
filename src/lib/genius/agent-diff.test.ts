@@ -56,6 +56,13 @@ test("akun lama TRANSFERED dengan akun baru orang yang sama → usul ganti kode"
   assert.equal(oldMasterCode(rico, [], new Set(["B1"])), null);
 });
 
+test("kantor beda tapi satu induk (satelit) → bukan beda kantor", () => {
+  const p = toPerson({ employeeCode: "A7", status: "ACTIVE", user: { name: "ERLLY ANG", firstName: "ERLLY", lastName: "ANG" }, office: { officeCode: "F31001", officeName: "EAGLE" } })!;
+  const m = master({ code: "A7", name: "ERLLY", fullName: "ERLLY ANG", officeCode: "F31002", officeName: "EAGLE_PAKUWON", officeInduk: "EAGLE" });
+  assert.deepEqual(diffAgent(m, p, { others: [], indukOfCode: new Map([["F31001", new Set(["EAGLE"])]]) }), []);
+  assert.deepEqual(diffAgent(m, p, { others: [], indukOfCode: new Map([["F31001", new Set(["LAIN"])]]) }).map((x) => x.field), ["kantor"]);
+});
+
 test("nama sedikit beda (masih ada kata yang sama) tidak dianggap beda", () => {
   const p = toPerson({ employeeCode: "A5", status: "ACTIVE", user: { name: "Linawaty", firstName: "Linawaty", nickName: "LINA" }, office: { officeCode: "F21055", officeName: "HARVEST" } })!;
   assert.deepEqual(diffAgent(master({ code: "A5", name: "LINA", fullName: "LINAWATI" }), p, { others: [] }), []);

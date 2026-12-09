@@ -27,6 +27,7 @@ export type MasterAgent = {
   status: string; // aktif | resign
   officeCode: string | null; // kantor saat ini
   officeName: string | null;
+  officeInduk?: string | null; // office induk kantor saat ini (aturan satelit)
 };
 
 export type DiffField = "nama" | "genius" | "status" | "kantor" | "kode";
@@ -112,7 +113,8 @@ const fixNameMessage = (p: GeniusPerson) =>
 
 // Semua perbedaan satu agen master terhadap Genius. person = akun Genius dengan kode yang sama (null = tidak ada);
 // sameUser = akun Genius lain milik orang yang sama (userId sama), untuk kasus pindah kantor dengan kode baru.
-export function diffAgent(m: MasterAgent, person: GeniusPerson | null, ctx: { others: MasterAgent[]; sameUser?: GeniusPerson[] }): AgentDiff[] {
+// indukOfCode: Office ID Genius → nama induk kantor master; pindah antar-satelit satu induk bukan beda kantor.
+export function diffAgent(m: MasterAgent, person: GeniusPerson | null, ctx: { others: MasterAgent[]; sameUser?: GeniusPerson[]; indukOfCode?: Map<string, Set<string>> }): AgentDiff[] {
   const out: AgentDiff[] = [];
   const masterName = m.fullName || m.name;
   if (!person) {
@@ -164,7 +166,8 @@ export function diffAgent(m: MasterAgent, person: GeniusPerson | null, ctx: { ot
   }
 
   // Kantor saat ini (hanya untuk akun aktif).
-  if (gActive && person.officeCode && m.officeCode !== person.officeCode) {
+  const sameInduk = !!m.officeInduk && !!ctx.indukOfCode?.get(person.officeCode ?? "")?.has(m.officeInduk);
+  if (gActive && person.officeCode && m.officeCode !== person.officeCode && !sameInduk) {
     out.push({
       field: "kantor", master: m.officeName ?? m.officeCode ?? "(belum ada)", genius: `${person.officeName ?? person.officeCode} (${person.officeCode})`,
       note: person.transferRemark
