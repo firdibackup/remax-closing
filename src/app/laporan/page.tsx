@@ -4,6 +4,7 @@ import { LineActions, RestoreButton } from "@/components/line-actions";
 import { PrintButton } from "@/components/print-button";
 import { AgentLink } from "@/components/agent-link";
 import { lineHaystack, matchesSearch, searchTokens } from "@/lib/closing/line-search";
+import { byOfficeClosing } from "@/lib/closing/data-sort";
 import { BULAN, Badge, Card, Kpi, PageHeader, Seg, SourceBadge, btnCls, btnPriCls, rupiah, fmt, fmtDate, selectCls } from "@/components/ui";
 import { DownloadButton, NavForm, NavSubmit } from "@/components/pending";
 import { AutoSubmitSelect } from "@/components/auto-submit-select";
@@ -38,14 +39,15 @@ export default async function LaporanPage({ searchParams }: Props) {
   const tokens = searchTokens(cari);
   const searching = tokens.length > 0;
   const found = (r: LineRow) => matchesSearch(lineHaystack(r, kategoriOf(r)), tokens);
-  const cancelled = (await fetchCancelledLines(year, month)).filter((r) => (searching ? found(r) : kategoriOf(r) === kategori) && (!cab || r.offices?.cabang_name === cab));
+  const cancelled = byOfficeClosing((await fetchCancelledLines(year, month)).filter((r) => (searching ? found(r) : kategoriOf(r) === kategori) && (!cab || r.offices?.cabang_name === cab)));
   const isOpen = inMonth.some((r) => r.periods?.status === "open") || cancelled.some((r) => r.periods?.status === "open");
   const editable = (r: LineRow) => !finance && isOpen && r.periods?.status === "open" && r.source !== "import";
   const exportHref = `/laporan/export?tahun=${year}&bulan=${month}${cab ? `&cab=${encodeURIComponent(cab)}` : ""}`;
   const label = `${BULAN[month - 1]} ${year}`;
   const inKat = searching ? inMonth.filter(found) : inMonth.filter((r) => kategoriOf(r) === kategori);
   const cabs = [...new Set(inKat.map((r) => r.offices?.cabang_name ?? ""))].filter(Boolean).sort();
-  const rows = cab ? inKat.filter((r) => r.offices?.cabang_name === cab) : inKat;
+  // Urut kantor lalu nomor Closing ID (sama dengan file unduhan).
+  const rows = byOfficeClosing(cab ? inKat.filter((r) => r.offices?.cabang_name === cab) : inKat);
   const hits = (k: "3.5" | "9") => rows.filter((r) => kategoriOf(r) === k).length;
   const count = (k: "3.5" | "9") => inMonth.filter((r) => kategoriOf(r) === k).length;
   const q = (b: number, k: string) => `/laporan?tahun=${year}&bulan=${b}&kat=${k}`;
