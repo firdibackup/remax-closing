@@ -1,5 +1,6 @@
 "use server";
 
+import { agentMatcher } from "@/lib/closing/agent-match";
 import { supabaseClosingAdmin } from "@/lib/supabase/client";
 import { audit, str } from "@/lib/closing/audit";
 import { refreshAll } from "@/lib/closing/cache";
@@ -68,23 +69,6 @@ const katOf = (royalty: number | null, ssdf: number | null): "3.5" | "9" | "?" |
   return near(royalty, 0.005) && near(ssdf, 0.03) ? "3.5" : near(royalty, 0.01) && near(ssdf, 0.08) ? "9" : "?";
 };
 
-// Nama MA di file ("Linawaty") → agen. Kunci: nama, nama lengkap, nama laporan, dan nama lengkap tanpa kata ganda
-// ("LINAWATY LINAWATY" → "LINAWATY"). Kalau beberapa agen cocok, yang bertugas di kantor ini dipilih; tetap ganda = tidak dikenal.
-function agentMatcher(agents: Agent[], officeAgents: Set<string>): (name: string) => Agent | null {
-  const by = new Map<string, Agent[]>();
-  const add = (k: string, a: Agent) => { if (k && !(by.get(k) ?? []).includes(a)) by.set(k, [...(by.get(k) ?? []), a]); };
-  for (const a of agents) {
-    for (const n of [a.name, a.full_name, a.sheet_name, ...(a.aliases ?? [])]) add(norm(n), a);
-    if (a.full_name) add(norm([...new Set(a.full_name.trim().toUpperCase().split(/\s+/))].join(" ")), a);
-  }
-  return (name) => {
-    const hits = by.get(norm(name)) ?? [];
-    if (hits.length === 1) return hits[0];
-    const local = hits.filter((a) => officeAgents.has(a.id));
-    return local.length === 1 ? local[0] : null;
-  };
-}
-
 function officeAt(list: Assignment[], iso: string | null): string | null {
   if (!iso) return null;
   return list.find((x) => x.start_date <= iso && (!x.end_date || x.end_date >= iso))?.office_id ?? null;
@@ -127,13 +111,18 @@ export async function readExcel(_: ReadResult, fd: FormData): Promise<ReadResult
   const assignments = new Map<string, Assignment[]>();
   for (const x of (s.data ?? []) as Assignment[]) assignments.set(x.agent_id, [...(assignments.get(x.agent_id) ?? []), x]);
   const officeAgents = new Set([...assignments.values()].flat().filter((x) => x.office_id === office.id).map((x) => x.agent_id));
+  // Satelit satu induk (mis. PREMIER_HI/JGC/JGC (CV MPP)/JGC (PT MPP)/PIK): agen boleh lapor lewat satelit mana pun,
+  // closing tercatat di satelit yang melapor. Pindah agen = pindah ke induk lain.
+  const groupIds = new Set(offices.filter((x) => x.induk_name === office.induk_name).map((x) => x.id));
+  const groupAgents = new Set([...assignments.values()].flat().filter((x) => groupIds.has(x.office_id)).map((x) => x.agent_id));
+  const isLocal = (id: string) => officeAgents.has(id) || groupAgents.has(id);
   const agentList = (a.data ?? []) as Agent[];
-  const agentOf = agentMatcher(agentList, officeAgents);
+  const agentOf = agentMatcher(agentList, { office: officeAgents, group: groupAgents });
   const today = new Date().toISOString().slice(0, 10);
-  const candidates = agentList.filter((x) => x.status === "aktif").map((x) => ({ id: x.id, names: [x.name, x.full_name, x.sheet_name, ...(x.aliases ?? [])], local: officeAgents.has(x.id) }));
+  const candidates = agentList.filter((x) => x.status === "aktif").map((x) => ({ id: x.id, names: [x.name, x.full_name, x.sheet_name, ...(x.aliases ?? [])], local: isLocal(x.id) }));
   const choiceOf = (ag: Agent): AgentChoice => {
     const at = officeAt(assignments.get(ag.id) ?? [], today);
-    return { id: ag.id, name: ag.full_name ?? ag.name, office: at ? offices.find((x) => x.id === at)?.cabang_name ?? null : null, local: officeAgents.has(ag.id) };
+    return { id: ag.id, name: ag.full_name ?? ag.name, office: at ? offices.find((x) => x.id === at)?.cabang_name ?? null : null, local: isLocal(ag.id) };
   };
   const suggest = (name: string): AgentChoice[] => suggestAgents(name, candidates).map((sg) => choiceOf(agentList.find((x) => x.id === sg.id)!));
   // Kantor historis (impor tahunan) boleh tanpa Office ID; kode kosong tidak ikut dicocokkan.
@@ -143,7 +132,11 @@ export async function readExcel(_: ReadResult, fd: FormData): Promise<ReadResult
 
   const issues: { lv: Level; t: string }[] = [];
   const onlyOffice = fd.get("only_office") === "on";
-  const inOffice: ExcelRow[] = onlyOffice ? parsed.rows.filter((r) => !r.office || officeOfFile(r.office)?.id === office.id) : parsed.rows;
+  // "Hanya baris kantor ini": baris bertuliskan kantor ini. Kalau tidak ada satu pun (mis. file PT MPP menulis Office "PREMIER_JGC"),
+  // baris satelit satu induk dianggap milik kantor ini.
+  const named = parsed.rows.some((r) => r.office && officeOfFile(r.office)?.id === office.id);
+  const ownOffice = (id: string | undefined) => id === office.id || (!named && !!id && groupIds.has(id));
+  const inOffice: ExcelRow[] = onlyOffice ? parsed.rows.filter((r) => !r.office || ownOffice(officeOfFile(r.office)?.id)) : parsed.rows;
   const skipped = parsed.rows.length - inOffice.length;
   // Aksi per baris dari pratinjau: skip = baris Excel yang dihapus dari upload ini, own = baris yang dikonfirmasi milik kantor ini.
   const rowSet = (k: string) => new Set(str(fd, k).split(",").map(Number).filter((n) => Number.isInteger(n) && n > 0));
@@ -171,7 +164,7 @@ export async function readExcel(_: ReadResult, fd: FormData): Promise<ReadResult
     let officeMismatch: string | undefined, ownConfirmed = false;
     const fo = r.office ? officeOfFile(r.office) : null;
     if (r.office && !fo) warns.push(`Office “${r.office}” tidak dikenal di List Office.`);
-    else if (fo && fo.id !== office.id) warns.push(`Office di file ${fo.cabang_name}, bukan ${office.cabang_name}.`);
+    else if (fo && !groupIds.has(fo.id)) warns.push(`Office di file ${fo.cabang_name}, bukan ${office.cabang_name}.`); // satu induk: boleh
     if (!r.tanggal) warns.push(r.tanggal_raw ? `Tanggal “${r.tanggal_raw}” tidak terbaca. Perbaiki formatnya di file.` : "Tanggal transaksi kosong.");
     else if (r.tanggal_guessed) warns.push(`Tanggal “${r.tanggal_raw}” dibaca sebagai ${r.tanggal}. Pastikan benar.`);
     if (r.royalti_file !== null && Math.abs(r.royalti_file - calc.royalti) > TOLERANCE) warns.push(`Royalti di file ${rp(r.royalti_file)} ≠ hitung ${rp(calc.royalti)}.`);
@@ -185,7 +178,8 @@ export async function readExcel(_: ReadResult, fd: FormData): Promise<ReadResult
     else {
       const at = officeAt(assignments.get(ag.id) ?? [], r.tanggal);
       const atName = at ? offices.find((x) => x.id === at)?.cabang_name : null;
-      if (r.tanggal && at !== office.id) {
+      // Terdaftar di satelit lain satu induk = bukan pindah; closing tetap milik kantor yang melapor.
+      if (r.tanggal && (!at || !groupIds.has(at))) {
         officeMismatch = atName ?? "kantor lain / tidak aktif";
         if (ownRows.has(r.row)) ownConfirmed = true;
         else {
