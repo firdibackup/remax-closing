@@ -17,6 +17,12 @@ test("URL tanpa filter dialihkan ke pilihan terakhir; bulan bersama dipakai hala
   assert.equal(rememberFilters("/gc", new URLSearchParams(""), c).redirect, "/gc?tahun=2026");
 });
 
+test("filter beberapa kantor (?cab=A&cab=B) diingat semua", () => {
+  const r = rememberFilters("/laporan", new URLSearchParams("tahun=2026&bulan=11&cab=A&cab=B"), jar({}));
+  assert.deepEqual(r.set?.[0], ["flt_laporan", "cab=A&cab=B"]);
+  assert.equal(rememberFilters("/laporan", new URLSearchParams(""), jar({ flt_laporan: "cab=A&cab=B" })).redirect, "/laporan?cab=A&cab=B");
+});
+
 test("ganti tahun saja tetap ingat bulan terakhir; halaman input & tanpa cookie tidak dialihkan", () => {
   const r = rememberFilters("/gc", new URLSearchParams("tahun=2025"), jar({ flt_periode: "tahun=2026&bulan=11" }));
   assert.deepEqual(r.set?.[1], ["flt_periode", "tahun=2025&bulan=11"]);

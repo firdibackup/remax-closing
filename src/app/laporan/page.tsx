@@ -8,6 +8,8 @@ import { byOfficeClosing } from "@/lib/closing/data-sort";
 import { BULAN, Badge, Card, Kpi, PageHeader, Seg, SourceBadge, btnCls, btnPriCls, rupiah, fmt, fmtDate, selectCls } from "@/components/ui";
 import { DownloadButton, NavForm, NavSubmit } from "@/components/pending";
 import { AutoSubmitSelect } from "@/components/auto-submit-select";
+import { OfficeMultiSelect } from "@/components/office-multi-select";
+import { cabsLabel, parseCabs } from "@/lib/closing/office-filter";
 import { loadYear, monthsOfYear } from "@/lib/closing/period-data";
 import { isFinanceView } from "@/lib/supabase/auth-server";
 
@@ -22,10 +24,14 @@ const MONEY: [keyof LineRow, string][] = [
   ["ssdf", "SSDF (F)"], ["ppn_ssdf", "PPN (G)"], ["pph_ssdf", "PPh 23 (H)"], ["total_ssdf", "Total SSDF (I)"], ["ke_rmi", "Ke RMI (J)"], ["net_komisi", "Net Komisi (K)"],
 ];
 
-type Props = { searchParams: Promise<{ bulan?: string; tahun?: string; kat?: string; cab?: string; q?: string }> };
+type Props = { searchParams: Promise<{ bulan?: string; tahun?: string; kat?: string; cab?: string | string[]; q?: string }> };
 
 export default async function LaporanPage({ searchParams }: Props) {
-  const { bulan, tahun, kat, cab, q: cari } = await searchParams;
+  const { bulan, tahun, kat, cab: cabParam, q: cari } = await searchParams;
+  // Filter kantor: bisa pilih beberapa (maksimal MAX_CABS = 5 kantor); kosong = semua kantor.
+  const cabSel = parseCabs(cabParam);
+  const inCab = (r: LineRow) => !cabSel.length || cabSel.includes(r.offices?.cabang_name ?? "");
+  const cabQs = cabSel.map((c) => `&cab=${encodeURIComponent(c)}`).join("");
   const finance = await isFinanceView();
   const { periods, years, year } = await loadYear(tahun);
   const all = await fetchActiveLines(year);
@@ -39,15 +45,16 @@ export default async function LaporanPage({ searchParams }: Props) {
   const tokens = searchTokens(cari);
   const searching = tokens.length > 0;
   const found = (r: LineRow) => matchesSearch(lineHaystack(r, kategoriOf(r)), tokens);
-  const cancelled = byOfficeClosing((await fetchCancelledLines(year, month)).filter((r) => (searching ? found(r) : kategoriOf(r) === kategori) && (!cab || r.offices?.cabang_name === cab)));
+  const cancelled = byOfficeClosing((await fetchCancelledLines(year, month)).filter((r) => (searching ? found(r) : kategoriOf(r) === kategori) && inCab(r)));
   const isOpen = inMonth.some((r) => r.periods?.status === "open") || cancelled.some((r) => r.periods?.status === "open");
   const editable = (r: LineRow) => !finance && isOpen && r.periods?.status === "open" && r.source !== "import";
-  const exportHref = `/laporan/export?tahun=${year}&bulan=${month}${cab ? `&cab=${encodeURIComponent(cab)}` : ""}`;
+  const exportHref = `/laporan/export?tahun=${year}&bulan=${month}${cabQs}`;
   const label = `${BULAN[month - 1]} ${year}`;
   const inKat = searching ? inMonth.filter(found) : inMonth.filter((r) => kategoriOf(r) === kategori);
-  const cabs = [...new Set(inKat.map((r) => r.offices?.cabang_name ?? ""))].filter(Boolean).sort();
+  // Pilihan kantor: kantor yang punya baris di tab ini + yang sedang dipilih (tetap bisa dilepas).
+  const cabs = [...new Set([...inKat.map((r) => r.offices?.cabang_name ?? ""), ...cabSel])].filter(Boolean).sort();
   // Urut kantor lalu nomor Closing ID (sama dengan file unduhan).
-  const rows = byOfficeClosing(cab ? inKat.filter((r) => r.offices?.cabang_name === cab) : inKat);
+  const rows = byOfficeClosing(inKat.filter(inCab));
   const hits = (k: "3.5" | "9") => rows.filter((r) => kategoriOf(r) === k).length;
   const count = (k: "3.5" | "9") => inMonth.filter((r) => kategoriOf(r) === k).length;
   const q = (b: number, k: string) => `/laporan?tahun=${year}&bulan=${b}&kat=${k}`;
@@ -55,7 +62,7 @@ export default async function LaporanPage({ searchParams }: Props) {
   return (
     <main className="mx-auto max-w-[1400px] p-6">
       <PageHeader
-        eyebrow={`Laporan · ${label}`}
+        eyebrow={`Laporan · ${label}${cabSel.length ? ` · ${cabsLabel(cabSel)}` : ""}`}
         title={searching ? "Laporan Bulanan · hasil cari" : `Laporan Bulanan ${kategori === "9" ? "9%" : "3,5%"}`}
         desc={`Setara sheet “Perhitungan Komisi”. Royalti ${kategori === "9" ? "1%" : "0,5%"} · SSDF ${kategori === "9" ? "8%" : "3%"} · PPN 11% · PPh 23 15% / 2%.`}
         actions={
@@ -82,7 +89,7 @@ export default async function LaporanPage({ searchParams }: Props) {
           <input type="hidden" name="tahun" value={year} />
           <input type="hidden" name="bulan" value={month} />
           <input type="hidden" name="kat" value={kategori} />
-          {cab ? <input type="hidden" name="cab" value={cab} /> : null}
+          {cabSel.map((c) => <input key={c} type="hidden" name="cab" value={c} />)}
           <input type="search" name="q" defaultValue={cari ?? ""} placeholder="Cari Office ID, kantor, Closing/Invoice ID, MA, bayar, RES/COMM…" aria-label="Cari di laporan bulan ini"
             className={`${selectCls} w-[min(360px,80vw)]`} />
           <NavSubmit className={btnPriCls}>Cari</NavSubmit>
@@ -92,10 +99,7 @@ export default async function LaporanPage({ searchParams }: Props) {
           <input type="hidden" name="bulan" value={month} />
           <input type="hidden" name="kat" value={kategori} />
           {searching ? <input type="hidden" name="q" value={cari ?? ""} /> : null}
-          <select name="cab" defaultValue={cab ?? ""} className={selectCls} aria-label="Kantor">
-            <option value="">Semua kantor ({cabs.length})</option>
-            {cabs.map((c) => <option key={c}>{c}</option>)}
-          </select>
+          <OfficeMultiSelect key={cabSel.join("|")} options={cabs} selected={cabSel} className={selectCls} />
           <NavSubmit className={btnPriCls}>Filter</NavSubmit>
         </NavForm>
         </div>
@@ -104,7 +108,7 @@ export default async function LaporanPage({ searchParams }: Props) {
         <div role="status" className="no-print mb-4 flex flex-wrap items-center gap-2 rounded-[10px] bg-[var(--blue-50)] px-3.5 py-2.5 text-[13px] text-[var(--blue-ink)]">
           <span><b>{rows.length} baris</b> cocok dengan “{cari}” di {label}, semua kategori:</span>
           <Badge tone="blue">3,5% · {hits("3.5")}</Badge><Badge tone="red">9% · {hits("9")}</Badge>
-          <Link href={`/laporan?${new URLSearchParams({ tahun: String(year), bulan: String(month), kat: kategori, ...(cab ? { cab } : {}) })}`} className="ml-auto font-semibold text-[var(--blue-ink)] underline">Hapus pencarian</Link>
+          <Link href={`/laporan?${new URLSearchParams({ tahun: String(year), bulan: String(month), kat: kategori })}${cabQs}`} className="ml-auto font-semibold text-[var(--blue-ink)] underline">Hapus pencarian</Link>
         </div>
       ) : null}
       <div className="mb-4 kpi-grid grid gap-3">
