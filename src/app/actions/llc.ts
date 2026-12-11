@@ -6,7 +6,7 @@ import { deleteLlcUpload, fillLlc, isSavedKey, loadLlcUpload, saveLlcUpload, sav
 
 // Laporan REMAX LLC: baca CSV YTDStatUpload (teks dari browser, atau file tersimpan lewat saved_key), simpan pilihan
 // pencocokan bila ada, lalu isi kolom statistik. File baru yang berhasil dibaca disimpan di "Upload tersimpan" per periode.
-// Field pilihan: office:<OFFICEID> = induk | "none", agent:<agent_id> = ASSOCIATEID | "none" (kosong = biarkan).
+// Field pilihan: office:<OFFICEID> = induk | "none", assoc:<ASSOCIATEID> = agent_id | "none" (kosong = biarkan).
 const MAX_CHARS = 3_000_000;
 const ID_RX = /^[0-9A-Za-z-]{1,64}$/;
 
@@ -24,18 +24,18 @@ export async function runLlc(_: LlcResult, fd: FormData): Promise<LlcResult> {
   if (!text.trim()) return { ok: false, message: "Pilih file CSV YTDStatUpload dari REMAX LLC." };
   if (text.length > MAX_CHARS) return { ok: false, message: "File terlalu besar untuk laporan YTDStatUpload." };
 
-  const patch: LlcMapping = { offices: {}, agents: {} };
+  const patch: LlcMapping = { offices: {}, agents: {}, assocs: {} };
   for (const [k, v] of fd.entries()) {
     if (typeof v !== "string" || !v) continue;
     const [kind, id] = k.split(":");
     if (!id || !ID_RX.test(id) || v.length > 100) continue;
     if (kind === "office") patch.offices[id] = v;
-    if (kind === "agent" && (v === "none" || ID_RX.test(v))) patch.agents[id] = v;
+    if (kind === "assoc" && (v === "none" || ID_RX.test(v))) patch.assocs[id] = v;
   }
-  const changed = Object.keys(patch.offices).length + Object.keys(patch.agents).length;
+  const changed = Object.keys(patch.offices).length + Object.keys(patch.assocs).length;
   if (changed) {
     await saveMapping(patch);
-    await audit("llc_pencocokan", "llc_mapping", null, { kantor: Object.keys(patch.offices).length, agen: Object.keys(patch.agents).length });
+    await audit("llc_pencocokan", "llc_mapping", null, { kantor: Object.keys(patch.offices).length, associate: Object.keys(patch.assocs).length });
   }
   const res = await fillLlc(text, name);
   if (!res?.ok || !res.year || !res.month) return res;

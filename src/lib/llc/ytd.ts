@@ -140,6 +140,9 @@ export function computeStats(lines: LineLite[], month: number): Map<string, Stat
   return out;
 }
 
+// Sel angka gaya LLC → number untuk .xlsx ("17479729,5" / "17479729.5" → 17479729.5); kosong → null.
+export const llcValue = (v: string): number | null => (v.trim() === "" ? null : Number(v.replace(",", ".")));
+
 // Kolom statistik satu baris: kosong kalau tidak ada GC (seperti file asli), angka kalau ada.
 export function statCells(s: Stat | undefined, sep: Sep = ";"): string[] {
   if (!s || Math.abs(s.commission) < 0.005) return ["", "", "", "", ""];
