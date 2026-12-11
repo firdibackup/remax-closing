@@ -112,6 +112,30 @@ export function nameScore(a: string, b: string): number {
   const side = (X: string[], Y: string[]) => X.reduce((s, x) => s + Math.max(...Y.map((y) => wordSim(x, y))), 0) / X.length;
   return (side(A, B) + side(B, A)) / 2;
 }
+// Saran agen master untuk satu associate yang belum cocok: urut nama paling mirip, sedikit diutamakan yang
+// pernah di kantor yang sama / punya GC. Nama panggilan (sering satu kata) bobotnya lebih kecil; nama yang hanya beda
+// spasi (WULANSARI = WULAN SARI) dianggap mirip. pick = dipilih otomatis hanya kalau sangat mirip, jelas unggul dari
+// saran kedua, dan namanya ≥ 2 kata atau agennya pernah di kantor itu.
+export const SUGGEST_MIN = 0.6, PICK_MIN = 0.85, PICK_GAP = 0.1, NICK_WEIGHT = 0.75;
+export type SuggestCand = { id: string; names: (string | null | undefined)[]; nick?: string | null; sameOffice: boolean; gc: number };
+const joined = (x: string) => { const t = [...nameTokens(x)]; return [t.join(""), [...t].reverse().join("")]; };
+function suggestScore(n: string, target: string): number {
+  const [j] = joined(target);
+  return j.length >= 5 && joined(n).includes(j) ? Math.max(0.9, nameScore(n, target)) : nameScore(n, target);
+}
+export function suggestAgents(name: string, cands: SuggestCand[], limit = 5): { ids: string[]; pick: string | null } {
+  const scored = cands
+    .map((c) => {
+      const full = Math.max(0, ...c.names.filter((n): n is string => !!n).map((n) => suggestScore(n, name)));
+      const s = Math.max(full, c.nick ? suggestScore(c.nick, name) * NICK_WEIGHT : 0);
+      return { id: c.id, s, sameOffice: c.sameOffice, rank: s + (c.sameOffice ? 0.1 : 0) + (c.gc > 0 ? 0.05 : 0) };
+    })
+    .filter((x) => x.s >= SUGGEST_MIN)
+    .sort((x, y) => y.rank - x.rank || y.s - x.s);
+  const [top, second] = scored;
+  const sure = top && top.s >= PICK_MIN && (!second || top.rank - second.rank >= PICK_GAP) && (nameTokens(name).size >= 2 || top.sameOffice);
+  return { ids: scored.slice(0, limit).map((x) => x.id), pick: sure ? top.id : null };
+}
 export type LineLite = { agent_id: string | null; induk: string; month: number; komisi_gross: number | string; res_comm: string | null; lsl: string | null; psr: string | null; solo_cobroke?: string | null };
 export type Stat = { commission: number; listing: number; listingAmount: number; sale: number; saleAmount: number };
 const empty = (): Stat => ({ commission: 0, listing: 0, listingAmount: 0, sale: 0, saleAmount: 0 });

@@ -3,7 +3,7 @@ import "server-only";
 import ExcelJS from "exceljs";
 import { supabaseClosingAdmin } from "@/lib/supabase/client";
 import { fetchActiveLines } from "@/lib/supabase/fetch-lines";
-import { computeStats, llcValue, nameMatches, nameScore, nameTokens, officeKey, parseStatCsv, serializeStatCsv, STAT_COLUMNS, statCells, statKey, type StatFile, type StatType } from "@/lib/llc/ytd";
+import { computeStats, llcValue, nameMatches, nameScore, nameTokens, officeKey, parseStatCsv, suggestAgents, serializeStatCsv, STAT_COLUMNS, statCells, statKey, type StatFile, type StatType } from "@/lib/llc/ytd";
 
 // Isi laporan REMAX LLC (YTDStatUpload) dari data closing. Pencocokan kantor & agen yang dipilih manual disimpan
 // sementara sebagai JSON di Storage (bucket privat llc-reporting, mapping.json), tanpa tabel baru. File yang di-upload
@@ -90,7 +90,8 @@ export async function deleteLlcUpload(key: string): Promise<boolean> {
 }
 // Associate di file yang belum cocok ke agen sistem. Agen dicari sendiri oleh admin dari semua agen master (agentList).
 // likely = ada agen ber-GC di kantor itu yang namanya mirip (ditampilkan lebih dulu); bukan saran pilihan.
-export type NeedAssoc = { assocId: string; name: string; office: string; likely: boolean };
+// suggestions = id agen master yang namanya mirip (paling mirip dulu); suggested = dipilih otomatis (admin tinggal cek).
+export type NeedAssoc = { assocId: string; name: string; office: string; likely: boolean; suggestions: string[]; suggested: string | null };
 export type AgentOption = { id: string; name: string; code: string; induk: string; status: string };
 export type NeedOffice = { officeId: string; name: string; options: string[] };
 export type PreviewRow = { office: string; associate: string; agent: string; agentId: string | null; type: StatType; cells: string[]; inactive: boolean };
@@ -198,6 +199,9 @@ export async function fillLlc(text: string, fileName: string): Promise<LlcResult
   //    Semua associate yang belum cocok bisa dicocokkan manual; yang kemungkinan punya GC ditandai likely.
   const used = new Set(assocAgent.values());
   const needAssocs: NeedAssoc[] = [];
+  // Kandidat saran: agen yang pernah di kantor itu + semua agen master yang punya kata nama yang sama.
+  const byToken = new Map<string, Set<string>>();
+  for (const a of agents.values()) for (const n of [a.full_name, a.name, a.sheet_name, ...(a.aliases ?? [])]) for (const t of nameTokens(n)) if (t.length >= 3) byToken.set(t, (byToken.get(t) ?? new Set()).add(a.id));
   for (const [asId, x] of assocOffice) {
     const ind = officeInduk.get(x.officeId);
     if (!ind || assocAgent.has(asId) || mapping.assocs[asId] === NONE) continue;
@@ -206,8 +210,20 @@ export async function fillLlc(text: string, fileName: string): Promise<LlcResult
       const ag = agents.get(id);
       return [ag?.full_name, ag?.name, ag?.sheet_name].some((n) => n && nameScore(n, x.name) >= LIKELY_MIN);
     });
-    needAssocs.push({ assocId: asId, name: x.name.trim(), office: fileOffices.get(x.officeId) ?? "", likely });
+    const local = candidates.get(officeKey(ind)) ?? new Set<string>();
+    const pool = new Set(local);
+    for (const t of nameTokens(x.name)) for (const id of byToken.get(t) ?? []) pool.add(id);
+    const cands = [...pool].filter((id) => !used.has(id)).map((id) => {
+      const ag = agents.get(id)!;
+      return { id, names: [ag.full_name, ag.sheet_name, ...(ag.aliases ?? [])], nick: ag.name, sameOffice: local.has(id), gc: gcAgent.get(`${officeKey(ind)}|${id}`) ?? 0 };
+    });
+    const s = suggestAgents(x.name, cands);
+    needAssocs.push({ assocId: asId, name: x.name.trim(), office: fileOffices.get(x.officeId) ?? "", likely, suggestions: s.ids, suggested: s.pick });
   }
+  // Satu agen tidak dipilih otomatis untuk dua associate sekaligus: yang bentrok hanya disarankan.
+  const pickCount = new Map<string, number>();
+  for (const n of needAssocs) if (n.suggested) pickCount.set(n.suggested, (pickCount.get(n.suggested) ?? 0) + 1);
+  for (const n of needAssocs) if (n.suggested && pickCount.get(n.suggested)! > 1) n.suggested = null;
   needAssocs.sort((p, q) => Number(q.likely) - Number(p.likely) || p.office.localeCompare(q.office) || p.name.localeCompare(q.name));
   // Daftar cari agen: semua agen master dengan kode dan kantor (induk) saat ini.
   const curInduk = new Map<string, string>();

@@ -109,7 +109,8 @@ function Result({ r, pending, onChoices }: { r: Ok; pending: boolean; onChoices:
   };
   const downloadCsv = () => save(new Blob([r.csv ?? ""], { type: "text/csv;charset=utf-8" }), "csv");
   const downloadXlsx = () => save(new Blob([Uint8Array.from(atob(r.xlsx ?? ""), (c) => c.charCodeAt(0))], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), "xlsx");
-  const likely = (r.needAssocs ?? []).filter((x) => x.likely);
+  const likely = (r.needAssocs ?? []).filter((x) => x.likely || x.suggestions.length);
+  const byId = useMemo(() => new Map((r.agentList ?? []).map((a) => [a.id, a])), [r.agentList]);
   const shownAssocs = allAssoc ? r.needAssocs ?? [] : likely;
   const needs = (r.needOffices?.length ?? 0) + likely.length;
   const hasNeeds = (r.needOffices?.length ?? 0) + (r.needAssocs?.length ?? 0) > 0;
@@ -135,7 +136,7 @@ function Result({ r, pending, onChoices }: { r: Ok; pending: boolean; onChoices:
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line-2)] px-5 py-3.5">
               <div>
                 <h3 className="font-display text-[15px] font-bold">Pencocokan yang perlu dipilih</h3>
-                <p className="text-[12.5px] text-[var(--muted)]">Associate di template yang belum cocok ke agen sistem. Cari agennya sendiri (nama, kode, atau kantor) lalu pilih; disimpan dan dipakai lagi bulan berikutnya. Kosong = biarkan kosong.</p>
+                <p className="text-[12.5px] text-[var(--muted)]">Associate di template yang belum cocok ke agen sistem. Yang bertanda “saran” sudah dipilih otomatis (nama paling mirip): cek, klik Ganti kalau salah. Klik kolom cari untuk melihat saran lain, atau cari sendiri (nama, kode, kantor). Pilihan disimpan dan dipakai lagi bulan berikutnya; kosong = biarkan kosong.</p>
               </div>
               <PendingButton type="submit" pending={pending} pendingText="Menyimpan…" className={btnPriCls}>Simpan &amp; isi ulang</PendingButton>
             </div>
@@ -155,7 +156,7 @@ function Result({ r, pending, onChoices }: { r: Ok; pending: boolean; onChoices:
             {r.needAssocs?.length ? (
               <>
                 <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-2.5 text-[12.5px] text-[var(--muted)]">
-                  <span>{allAssoc ? `Semua ${r.needAssocs.length} associate belum cocok.` : `${likely.length} associate kemungkinan punya GC (ada agen ber-GC dengan nama mirip di kantornya).`}</span>
+                  <span>{allAssoc ? `Semua ${r.needAssocs.length} associate belum cocok.` : `${likely.length} associate punya saran agen atau kemungkinan punya GC.`}</span>
                   <button type="button" className={`${btnCls} !px-2.5 !py-1 !text-[12.5px]`} onClick={() => setAllAssoc((v) => !v)}>
                     {allAssoc ? `Tampilkan ${likely.length} saja` : `Tampilkan semua ${r.needAssocs.length} associate belum cocok`}
                   </button>
@@ -167,7 +168,8 @@ function Result({ r, pending, onChoices }: { r: Ok; pending: boolean; onChoices:
                       <tr key={x.assocId}>
                         <td className="whitespace-nowrap">{x.office}</td>
                         <td className="font-semibold">{x.name}</td>
-                        <td><AgentPicker name={`assoc:${x.assocId}`} agents={r.agentList ?? []} label={`Cari agen sistem untuk ${x.name}`} year={r.year ?? new Date().getFullYear()} /></td>
+                        <td><AgentPicker name={`assoc:${x.assocId}`} agents={r.agentList ?? []} label={`Cari agen sistem untuk ${x.name}`} year={r.year ?? new Date().getFullYear()}
+                          suggestions={x.suggestions.flatMap((id) => byId.get(id) ?? [])} suggested={x.suggested} /></td>
                       </tr>
                     ))}</tbody>
                   </table></div>
