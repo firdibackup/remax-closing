@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { computeStats, llcNumber, nameMatches, nameScore, nameTokens, officeKey, parseStatCsv, serializeStatCsv, statCells, statKey, type LineLite } from "./ytd.ts";
+import { computeStats, llcNumber, llcValue, nameMatches, nameScore, nameTokens, officeKey, parseStatCsv, serializeStatCsv, statCells, statKey, type LineLite } from "./ytd.ts";
 
 const CSV = "OFFICEID;LEGACYOFFICEID;OFFICENAME;ASSOCIATEID;ASSOCIATELEGACYID;ASSOCIATENAME;STATISTICSDATE;STATISTICSTYPE;STATISTICSSCOPE;CURRENCY;ACTIVE_FLAG;COMMISSIONAMOUNT;LISTING;LISTINGAMOUNT;SALE;SALEAMOUNT;TEAMID;TEAMNAME\r\n"
   + "100439739;R5520002;REMAX Golden Star;100060399;20503065;Luhur Vincent;2026-10-31;RES;YTD;IDR;ACTIVE;;;;;;;\r\n";
@@ -71,4 +71,11 @@ test("isi statistik: LS dibagi dua, sewa RES tidak dihitung, COMM dihitung, hany
   assert.deepEqual(stats.get(statKey("GOLDENSTAR", "v", "COMM")), { commission: 2_000_000, listing: 0, listingAmount: 0, sale: 1, saleAmount: 2_000_000 });
   assert.deepEqual(statCells(stats.get(statKey("GOLDENSTAR", "v", "COMM"))), ["2000000", "0", "0", "1", "2000000"]);
   assert.deepEqual(statCells(undefined), ["", "", "", "", ""]);
+});
+
+test("angka sel LLC → number untuk XLSX", () => {
+  assert.equal(llcValue("17479729,5"), 17479729.5);
+  assert.equal(llcValue("17479729.5"), 17479729.5);
+  assert.equal(llcValue("3"), 3);
+  assert.equal(llcValue(""), null);
 });

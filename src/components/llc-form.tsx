@@ -7,7 +7,8 @@ import { ActionDialog } from "@/components/action-dialog";
 import { PendingButton } from "@/components/spinner";
 import { BULAN, Badge, Card, Kpi, btnCls, btnPriCls, fmtWib, rupiah, selectCls } from "@/components/ui";
 
-// Laporan REMAX LLC: pilih CSV → sistem mengisi COMMISSIONAMOUNT, LISTING, LISTINGAMOUNT, SALE, SALEAMOUNT → unduh.
+// Laporan REMAX LLC: pilih CSV → sistem mengisi COMMISSIONAMOUNT, LISTING, LISTINGAMOUNT, SALE, SALEAMOUNT → unduh CSV/XLSX.
+// Hanya associate yang tertera di template yang diisi; tidak ada baris yang ditambahkan.
 // File dibaca di browser dan dikirim sebagai teks. Setelah berhasil diisi, file aslinya disimpan di "Upload tersimpan"
 // (satu per periode) dan bisa dibuka lagi; membuka mengisi ulang dengan data closing terbaru.
 
@@ -45,7 +46,7 @@ export function LlcForm({ saved }: { saved: LlcSaved[] }) {
           </PendingButton>
         </div>
         <p className="mt-2 text-[12.5px] text-[var(--muted)]">
-          Diisi per associate &amp; RES/COMM, YTD Januari s.d. bulan di file, hanya GC dari kantor yang tertulis di baris itu.
+          Hanya associate yang tertera di template yang diisi (tidak ada baris ditambah), per RES/COMM, YTD Januari s.d. bulan di file, GC dari kantor yang tertulis di baris itu.
           LS dibagi dua ke Listing &amp; Sale; jumlah transaksi RES tidak menghitung sewa. File yang berhasil diisi otomatis tersimpan di bawah.
         </p>
       </Card>
@@ -97,27 +98,29 @@ export function LlcForm({ saved }: { saved: LlcSaved[] }) {
 function Result({ r, pending, onChoices }: { r: Ok; pending: boolean; onChoices: (fd: FormData) => void }) {
   const [q, setQ] = useState("");
   const rows = useMemo(() => (r.filled ?? []).filter((x) => !q || `${x.office} ${x.associate} ${x.agent}`.toLowerCase().includes(q.toLowerCase())), [r.filled, q]);
-  const download = () => {
-    const url = URL.createObjectURL(new Blob([r.csv ?? ""], { type: "text/csv;charset=utf-8" }));
-    const a = Object.assign(document.createElement("a"), { href: url, download: r.fileName ?? "YTDStatUpload - terisi.csv" });
+  const save = (blob: Blob, ext: string) => {
+    const url = URL.createObjectURL(blob);
+    const a = Object.assign(document.createElement("a"), { href: url, download: `${r.fileName ?? "YTDStatUpload - terisi"}.${ext}` });
     a.click();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
   };
-  const gap = (r.totals?.system ?? 0) - (r.totals?.file ?? 0);
-  const needs = (r.needOffices?.length ?? 0) + (r.needAgents?.length ?? 0);
+  const downloadCsv = () => save(new Blob([r.csv ?? ""], { type: "text/csv;charset=utf-8" }), "csv");
+  const downloadXlsx = () => save(new Blob([Uint8Array.from(atob(r.xlsx ?? ""), (c) => c.charCodeAt(0))], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), "xlsx");
+  const needs = (r.needOffices?.length ?? 0) + (r.needAssocs?.length ?? 0);
+  const dl = <><button type="button" className={btnPriCls} onClick={downloadCsv}>Download CSV</button><button type="button" className={btnCls} onClick={downloadXlsx} disabled={!r.xlsx}>Download XLSX</button></>;
 
   return (
     <>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Kpi label="Periode" value={`${BULAN[(r.month ?? 1) - 1]} ${r.year}`} sub="YTD dari Januari" />
         <Kpi label="Baris terisi" value={`${r.filled?.length ?? 0} / ${r.rows}`} sub={`${r.associates} associate di file`} />
-        <Kpi label="GC masuk file" value={rupiah(r.totals?.file ?? 0)} sub={`sistem (kantor di file) ${rupiah(r.totals?.system ?? 0)}`} />
-        <Kpi label="Belum masuk" value={rupiah(gap)} sub={needs ? `${needs} pencocokan perlu dipilih` : "semua GC sudah masuk"} />
+        <Kpi label="Associate cocok" value={`${r.matched ?? 0} / ${r.associates}`} sub={needs ? `${needs} perlu dicek` : "tidak ada yang perlu dicek"} />
+        <Kpi label="GC masuk file" value={rupiah(r.totals?.file ?? 0)} sub="hanya associate di template" />
       </div>
 
       <Card className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
-        <div className="text-[13.5px]"><b>{r.message}</b>{needs ? <span className="text-[var(--muted)]"> Pilih pencocokan di bawah supaya semua GC masuk, lalu unduh.</span> : null}</div>
-        <button type="button" className={btnPriCls} onClick={download}>Download CSV terisi</button>
+        <div className="text-[13.5px]"><b>{r.message}</b>{needs ? <span className="text-[var(--muted)]"> Ada associate di template yang belum cocok; cek di bawah, lalu unduh.</span> : null}</div>
+        <div className="flex flex-wrap gap-2">{dl}</div>
       </Card>
 
       {needs ? (
@@ -126,7 +129,7 @@ function Result({ r, pending, onChoices }: { r: Ok; pending: boolean; onChoices:
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line-2)] px-5 py-3.5">
               <div>
                 <h3 className="font-display text-[15px] font-bold">Pencocokan yang perlu dipilih</h3>
-                <p className="text-[12.5px] text-[var(--muted)]">★ = saran nama paling mirip, sudah terpilih; cek lalu simpan. Disimpan dan dipakai lagi bulan berikutnya. Kosong = biarkan dulu.</p>
+                <p className="text-[12.5px] text-[var(--muted)]">Associate di template yang belum cocok ke agen sistem. ★ = saran nama paling mirip, sudah terpilih; cek lalu simpan. Disimpan dan dipakai lagi bulan berikutnya. Kosong = biarkan kosong.</p>
               </div>
               <PendingButton type="submit" pending={pending} pendingText="Menyimpan…" className={btnPriCls}>Simpan &amp; isi ulang</PendingButton>
             </div>
@@ -143,18 +146,17 @@ function Result({ r, pending, onChoices }: { r: Ok; pending: boolean; onChoices:
                 ))}</tbody>
               </table></div>
             ) : null}
-            {r.needAgents?.length ? (
+            {r.needAssocs?.length ? (
               <div className="tw tall"><table className="t">
-                <thead><tr><th>Office</th><th>Agen (punya GC)</th><th className="num">GC YTD</th><th>Associate di file LLC</th></tr></thead>
-                <tbody>{r.needAgents.map((a) => (
-                  <tr key={`${a.induk}|${a.agentId}`}>
-                    <td className="whitespace-nowrap">{a.induk}</td>
-                    <td className="font-semibold">{a.name}</td>
-                    <td className="num">{rupiah(a.gc)}</td>
+                <thead><tr><th>Kantor di file LLC</th><th>Associate (template)</th><th>Agen di sistem</th></tr></thead>
+                <tbody>{r.needAssocs.map((x) => (
+                  <tr key={x.assocId}>
+                    <td className="whitespace-nowrap">{x.office}</td>
+                    <td className="font-semibold">{x.name}</td>
                     <td>
-                      <select name={`agent:${a.agentId}`} defaultValue={a.suggested ?? ""} className={`${selectCls} max-w-[340px]`} aria-label={`Associate LLC untuk ${a.name}`}>
-                        <option value="">— pilih —</option><option value="none">Tidak ada di file LLC</option>
-                        {a.options.map((o) => <option key={o.id} value={o.id}>{o.id === a.suggested ? `★ ${o.label}` : o.label}</option>)}
+                      <select name={`assoc:${x.assocId}`} defaultValue={x.suggested ?? ""} className={`${selectCls} max-w-[360px]`} aria-label={`Agen sistem untuk ${x.name}`}>
+                        <option value="">— biarkan kosong —</option><option value="none">Bukan agen sistem (jangan tanya lagi)</option>
+                        {x.options.map((o) => <option key={o.id} value={o.id}>{o.id === x.suggested ? `★ ${o.label}` : o.label}</option>)}
                       </select>
                     </td>
                   </tr>
@@ -165,13 +167,11 @@ function Result({ r, pending, onChoices }: { r: Ok; pending: boolean; onChoices:
         </Card>
       ) : null}
 
-      {r.missingInduk?.length || r.inactiveWithGc?.length || r.otherOffice?.length ? (
+      {r.inactiveWithGc?.length ? (
         <Card className="px-5 py-4 text-[13px]">
           <h3 className="mb-2 font-display text-[15px] font-bold">Perlu dicek</h3>
           <ul className="flex list-disc flex-col gap-1.5 pl-5">
-            {r.missingInduk?.length ? <li>Office ber-GC yang tidak ada di file LLC (tidak ikut terisi): {r.missingInduk.map((m) => `${m.induk} ${rupiah(m.gc)}`).join(", ")}.</li> : null}
             {r.inactiveWithGc?.length ? <li>Associate INACTIVE di file tapi punya GC: {r.inactiveWithGc.join(", ")}.</li> : null}
-            {r.otherOffice?.length ? <li>GC agen di kantor lain dari kantor associate-nya (tidak ikut, sesuai aturan): {r.otherOffice.map((o) => `${o.name} di ${o.induk} ${rupiah(o.gc)} (file: ${o.fileOffice})`).join("; ")}.</li> : null}
           </ul>
         </Card>
       ) : null}
@@ -195,7 +195,7 @@ function Result({ r, pending, onChoices }: { r: Ok; pending: boolean; onChoices:
             ))}</tbody>
           </table></div>
         ) : <div className="px-5 py-8 text-center text-[13px] text-[var(--muted)]">Tidak ada baris.</div>}
-        <div className="border-t border-[var(--line-2)] px-5 py-3 text-[12px] text-[var(--muted)]">Angka ditulis seperti format LLC: tanpa titik ribuan, desimal koma. <button type="button" className={`${btnCls} !px-2 !py-0.5 !text-[12px]`} onClick={download}>Download CSV</button></div>
+        <div className="border-t border-[var(--line-2)] px-5 py-3 text-[12px] text-[var(--muted)]">CSV ditulis seperti format LLC (tanpa titik ribuan, pemisah sama dengan file asli); XLSX berisi kolom dan baris yang sama dengan angka. <span className="ml-1 inline-flex gap-2">{dl}</span></div>
       </Card>
     </>
   );

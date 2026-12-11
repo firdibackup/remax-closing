@@ -10,7 +10,7 @@ export default async function LlcPage() {
   return (
     <main className="mx-auto max-w-[1400px] p-6">
       <PageHeader eyebrow="Laporan · REMAX LLC" title="Laporan REMAX LLC"
-        desc="Upload file YTDStatUpload dari REMAX LLC, sistem mengisi COMMISSIONAMOUNT, LISTING, LISTINGAMOUNT, SALE, dan SALEAMOUNT dari data closing, lalu unduh untuk di-upload kembali ke LLC." />
+        desc="Upload template YTDStatUpload dari REMAX LLC. Sistem hanya mengisi associate yang tertera di template (COMMISSIONAMOUNT, LISTING, LISTINGAMOUNT, SALE, SALEAMOUNT) dari data closing, lalu unduh CSV atau XLSX." />
       <LlcForm saved={saved} />
     </main>
   );
