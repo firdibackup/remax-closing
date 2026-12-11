@@ -4,6 +4,7 @@ import { startTransition, useActionState, useMemo, useState } from "react";
 import { deleteLlcSaved, runLlc } from "@/app/actions/llc";
 import type { LlcResult, LlcSaved } from "@/lib/llc/service";
 import { ActionDialog } from "@/components/action-dialog";
+import { AgentPicker } from "@/components/agent-picker";
 import { PendingButton } from "@/components/spinner";
 import { BULAN, Badge, Card, Kpi, btnCls, btnPriCls, fmtWib, rupiah, selectCls } from "@/components/ui";
 
@@ -97,6 +98,7 @@ export function LlcForm({ saved }: { saved: LlcSaved[] }) {
 }
 function Result({ r, pending, onChoices }: { r: Ok; pending: boolean; onChoices: (fd: FormData) => void }) {
   const [q, setQ] = useState("");
+  const [allAssoc, setAllAssoc] = useState(false);
   const rows = useMemo(() => (r.filled ?? []).filter((x) => !q || `${x.office} ${x.associate} ${x.agent}`.toLowerCase().includes(q.toLowerCase())), [r.filled, q]);
   const save = (blob: Blob, ext: string) => {
     const url = URL.createObjectURL(blob);
@@ -106,7 +108,10 @@ function Result({ r, pending, onChoices }: { r: Ok; pending: boolean; onChoices:
   };
   const downloadCsv = () => save(new Blob([r.csv ?? ""], { type: "text/csv;charset=utf-8" }), "csv");
   const downloadXlsx = () => save(new Blob([Uint8Array.from(atob(r.xlsx ?? ""), (c) => c.charCodeAt(0))], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), "xlsx");
-  const needs = (r.needOffices?.length ?? 0) + (r.needAssocs?.length ?? 0);
+  const likely = (r.needAssocs ?? []).filter((x) => x.likely);
+  const shownAssocs = allAssoc ? r.needAssocs ?? [] : likely;
+  const needs = (r.needOffices?.length ?? 0) + likely.length;
+  const hasNeeds = (r.needOffices?.length ?? 0) + (r.needAssocs?.length ?? 0) > 0;
   const dl = <><button type="button" className={btnPriCls} onClick={downloadCsv}>Download CSV</button><button type="button" className={btnCls} onClick={downloadXlsx} disabled={!r.xlsx}>Download XLSX</button></>;
 
   return (
@@ -123,13 +128,13 @@ function Result({ r, pending, onChoices }: { r: Ok; pending: boolean; onChoices:
         <div className="flex flex-wrap gap-2">{dl}</div>
       </Card>
 
-      {needs ? (
+      {hasNeeds ? (
         <Card>
           <form onSubmit={(e) => { e.preventDefault(); onChoices(new FormData(e.currentTarget)); }}>
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line-2)] px-5 py-3.5">
               <div>
                 <h3 className="font-display text-[15px] font-bold">Pencocokan yang perlu dipilih</h3>
-                <p className="text-[12.5px] text-[var(--muted)]">Associate di template yang belum cocok ke agen sistem. ★ = saran nama paling mirip, sudah terpilih; cek lalu simpan. Disimpan dan dipakai lagi bulan berikutnya. Kosong = biarkan kosong.</p>
+                <p className="text-[12.5px] text-[var(--muted)]">Associate di template yang belum cocok ke agen sistem. Cari agennya sendiri (nama, kode, atau kantor) lalu pilih; disimpan dan dipakai lagi bulan berikutnya. Kosong = biarkan kosong.</p>
               </div>
               <PendingButton type="submit" pending={pending} pendingText="Menyimpan…" className={btnPriCls}>Simpan &amp; isi ulang</PendingButton>
             </div>
@@ -147,21 +152,26 @@ function Result({ r, pending, onChoices }: { r: Ok; pending: boolean; onChoices:
               </table></div>
             ) : null}
             {r.needAssocs?.length ? (
-              <div className="tw tall"><table className="t">
-                <thead><tr><th>Kantor di file LLC</th><th>Associate (template)</th><th>Agen di sistem</th></tr></thead>
-                <tbody>{r.needAssocs.map((x) => (
-                  <tr key={x.assocId}>
-                    <td className="whitespace-nowrap">{x.office}</td>
-                    <td className="font-semibold">{x.name}</td>
-                    <td>
-                      <select name={`assoc:${x.assocId}`} defaultValue={x.suggested ?? ""} className={`${selectCls} max-w-[360px]`} aria-label={`Agen sistem untuk ${x.name}`}>
-                        <option value="">— biarkan kosong —</option><option value="none">Bukan agen sistem (jangan tanya lagi)</option>
-                        {x.options.map((o) => <option key={o.id} value={o.id}>{o.id === x.suggested ? `★ ${o.label}` : o.label}</option>)}
-                      </select>
-                    </td>
-                  </tr>
-                ))}</tbody>
-              </table></div>
+              <>
+                <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-2.5 text-[12.5px] text-[var(--muted)]">
+                  <span>{allAssoc ? `Semua ${r.needAssocs.length} associate belum cocok.` : `${likely.length} associate kemungkinan punya GC (ada agen ber-GC dengan nama mirip di kantornya).`}</span>
+                  <button type="button" className={`${btnCls} !px-2.5 !py-1 !text-[12.5px]`} onClick={() => setAllAssoc((v) => !v)}>
+                    {allAssoc ? `Tampilkan ${likely.length} saja` : `Tampilkan semua ${r.needAssocs.length} associate belum cocok`}
+                  </button>
+                </div>
+                {shownAssocs.length ? (
+                  <div className="tw tall"><table className="t">
+                    <thead><tr><th>Kantor di file LLC</th><th>Associate (template)</th><th>Agen di sistem</th></tr></thead>
+                    <tbody>{shownAssocs.map((x) => (
+                      <tr key={x.assocId}>
+                        <td className="whitespace-nowrap">{x.office}</td>
+                        <td className="font-semibold">{x.name}</td>
+                        <td><AgentPicker name={`assoc:${x.assocId}`} agents={r.agentList ?? []} label={`Cari agen sistem untuk ${x.name}`} /></td>
+                      </tr>
+                    ))}</tbody>
+                  </table></div>
+                ) : null}
+              </>
             ) : null}
           </form>
         </Card>
