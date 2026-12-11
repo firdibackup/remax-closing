@@ -2,12 +2,14 @@
 
 import { useMemo, useState } from "react";
 import type { AgentOption } from "@/lib/llc/service";
+import { AgentLink } from "@/components/agent-link";
 
 // Cari & pilih agen dari semua agen master (nama, kode, atau kantor). Nilai dikirim lewat input tersembunyi `name`:
-// "" = biarkan kosong, "none" = bukan agen sistem, selain itu id agen.
+// "" = biarkan kosong, "none" = bukan agen sistem, selain itu id agen. Nama agen terpilih bisa diklik → panel detail agen
+// (sama dengan nama MA di Laporan Bulanan).
 const MAX_SHOWN = 30;
 
-export function AgentPicker({ name, agents, label }: { name: string; agents: AgentOption[]; label: string }) {
+export function AgentPicker({ name, agents, label, year }: { name: string; agents: AgentOption[]; label: string; year: number }) {
   const [value, setValue] = useState("");
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
@@ -24,7 +26,7 @@ export function AgentPicker({ name, agents, label }: { name: string; agents: Age
       {value ? (
         <div className="flex items-center gap-2 rounded-lg border border-[var(--line)] bg-[var(--card)] px-3 py-1.5 text-[13px]">
           <span className="min-w-0 flex-1 truncate">
-            {picked ? <><b>{picked.name}</b> <span className="text-[var(--muted)]">· {picked.code}{picked.induk ? ` · ${picked.induk}` : ""}</span></> : <i>Bukan agen sistem (jangan tanya lagi)</i>}
+            {picked ? <><b><AgentLink id={picked.id} name={picked.name} year={year} /></b> <span className="text-[var(--muted)]">· {picked.code}{picked.induk ? ` · ${picked.induk}` : ""}</span></> : <i>Bukan agen sistem (jangan tanya lagi)</i>}
           </span>
           <button type="button" className="text-[12px] font-semibold text-[var(--blue-ink)] underline" onClick={() => { setValue(""); setQ(""); }}>Ganti</button>
         </div>
