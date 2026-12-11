@@ -13,9 +13,7 @@ import { computeStats, llcValue, nameMatches, nameScore, nameTokens, officeKey, 
 const BUCKET = "llc-reporting";
 const MAP_PATH = "mapping.json";
 const NONE = "none"; // agen memang tidak ada di file LLC
-const SUGGEST_MIN = 0.7;
-const SUGGEST_GAP = 0.1;
-const OPTION_MIN = 0.5; // associate belum cocok baru ditanyakan kalau ada agen ber-GC yang namanya cukup mirip
+const LIKELY_MIN = 0.5; // associate belum cocok ditandai "kemungkinan ada GC" kalau ada agen ber-GC di kantornya yang namanya mirip
 
 // offices: OFFICEID file → induk; assocs: ASSOCIATEID → agent_id (atau "none").
 // agents (agent_id → ASSOCIATEID) = pilihan versi lama, tetap dipakai.
@@ -90,23 +88,24 @@ export async function deleteLlcUpload(key: string): Promise<boolean> {
   if (error) throw new Error(`Gagal hapus upload LLC: ${error.message}`);
   return !!data?.length;
 }
-export type Choice = { id: string; label: string; score: number };
-// Associate di file yang belum cocok ke agen sistem, dengan pilihan agen ber-GC di kantor itu.
-export type NeedAssoc = { assocId: string; name: string; office: string; options: Choice[]; suggested: string | null };
+// Associate di file yang belum cocok ke agen sistem. Agen dicari sendiri oleh admin dari semua agen master (agentList).
+// likely = ada agen ber-GC di kantor itu yang namanya mirip (ditampilkan lebih dulu); bukan saran pilihan.
+export type NeedAssoc = { assocId: string; name: string; office: string; likely: boolean };
+export type AgentOption = { id: string; name: string; code: string; induk: string; status: string };
 export type NeedOffice = { officeId: string; name: string; options: string[] };
 export type PreviewRow = { office: string; associate: string; agent: string; type: StatType; cells: string[]; inactive: boolean };
 export type LlcResult = {
   ok: boolean; message: string;
   year?: number; month?: number; rows?: number; associates?: number;
   filled?: PreviewRow[]; csv?: string; xlsx?: string; fileName?: string;
-  needOffices?: NeedOffice[]; needAssocs?: NeedAssoc[];
+  needOffices?: NeedOffice[]; needAssocs?: NeedAssoc[]; agentList?: AgentOption[];
   inactiveWithGc?: string[];
   matched?: number; // associate di file yang cocok ke agen sistem
   totals?: { file: number };
   savedKey?: string; // periode file di "Upload tersimpan" (uploads/<key>.json)
 } | null;
 
-type Agent = { id: string; name: string; full_name: string | null; sheet_name: string | null; aliases: string[] | null };
+type Agent = { id: string; name: string; full_name: string | null; sheet_name: string | null; aliases: string[] | null; employee_code: string; status: string };
 
 export async function fillLlc(text: string, fileName: string): Promise<LlcResult> {
   const f = parseStatCsv(text);
@@ -118,8 +117,8 @@ export async function fillLlc(text: string, fileName: string): Promise<LlcResult
   const db = supabaseClosingAdmin();
   const [rows, aRes, asRes, oRes, mapping] = await Promise.all([
     fetchActiveLines(f.year),
-    db.from("agents").select("id,name,full_name,sheet_name,aliases").limit(5000),
-    db.from("agent_assignments").select("agent_id,office_id").limit(10000),
+    db.from("agents").select("id,name,full_name,sheet_name,aliases,employee_code,status").limit(5000),
+    db.from("agent_assignments").select("agent_id,office_id,end_date").limit(10000),
     db.from("offices").select("id,induk_name").limit(1000),
     loadMapping(),
   ]);
@@ -195,24 +194,27 @@ export async function fillLlc(text: string, fileName: string): Promise<LlcResult
     if (agentId !== NONE && agents.has(agentId)) assocAgent.set(asId, agentId);
   }
 
-  // 3) Hanya associate yang ada di file (template LLC). Yang belum cocok ditanyakan kalau ada agen ber-GC
-  //    di kantor itu yang namanya cukup mirip; agen sistem yang tidak ada di file tidak ditambahkan.
+  // 3) Hanya associate yang ada di file (template LLC); agen sistem yang tidak ada di file tidak ditambahkan.
+  //    Semua associate yang belum cocok bisa dicocokkan manual; yang kemungkinan punya GC ditandai likely.
   const used = new Set(assocAgent.values());
   const needAssocs: NeedAssoc[] = [];
   for (const [asId, x] of assocOffice) {
     const ind = officeInduk.get(x.officeId);
     if (!ind || assocAgent.has(asId) || mapping.assocs[asId] === NONE) continue;
-    const options = [...(candidates.get(officeKey(ind)) ?? [])]
-      .filter((id) => !used.has(id) && (gcAgent.get(`${officeKey(ind)}|${id}`) ?? 0) > 0.005)
-      .map((id) => { const a = agents.get(id); return { id, label: `${a?.full_name || a?.name || "?"} · GC ${Math.round(gcAgent.get(`${officeKey(ind)}|${id}`) ?? 0).toLocaleString("id-ID")}`, score: Math.max(0, ...[a?.full_name, a?.name, a?.sheet_name].filter(Boolean).map((n) => nameScore(n!, x.name))) }; })
-      .filter((o) => o.score >= OPTION_MIN)
-      .sort((p, q) => q.score - p.score);
-    if (!options.length) continue;
-    const [best, second] = options;
-    const suggested = best.score >= SUGGEST_MIN && (!second || best.score - second.score >= SUGGEST_GAP) ? best.id : null;
-    needAssocs.push({ assocId: asId, name: x.name.trim(), office: fileOffices.get(x.officeId) ?? "", options, suggested });
+    const likely = [...(candidates.get(officeKey(ind)) ?? [])].some((id) => {
+      if (used.has(id) || (gcAgent.get(`${officeKey(ind)}|${id}`) ?? 0) <= 0.005) return false;
+      const ag = agents.get(id);
+      return [ag?.full_name, ag?.name, ag?.sheet_name].some((n) => n && nameScore(n, x.name) >= LIKELY_MIN);
+    });
+    needAssocs.push({ assocId: asId, name: x.name.trim(), office: fileOffices.get(x.officeId) ?? "", likely });
   }
-  needAssocs.sort((p, q) => p.office.localeCompare(q.office) || p.name.localeCompare(q.name));
+  needAssocs.sort((p, q) => Number(q.likely) - Number(p.likely) || p.office.localeCompare(q.office) || p.name.localeCompare(q.name));
+  // Daftar cari agen: semua agen master dengan kode dan kantor (induk) saat ini.
+  const curInduk = new Map<string, string>();
+  for (const x of asRes.data ?? []) if (!x.end_date) { const ind = indukOfOffice.get(x.office_id as string); if (ind) curInduk.set(x.agent_id as string, ind); }
+  const agentList: AgentOption[] = [...agents.values()]
+    .map((ag) => ({ id: ag.id, name: ag.full_name || ag.name, code: ag.employee_code, induk: curInduk.get(ag.id) ?? "", status: ag.status }))
+    .sort((p, q) => p.name.localeCompare(q.name));
 
   // 4) Isi kolom. Semua baris ditulis ulang (file dari LLC kosong; angka lama tidak dipakai).
   const filled: PreviewRow[] = [];
@@ -237,7 +239,7 @@ export async function fillLlc(text: string, fileName: string): Promise<LlcResult
     ok: true, message: `${filled.length} baris terisi dari ${f.rows.length} baris (${assocOffice.size} associate).`,
     year: f.year, month: f.month, rows: f.rows.length, associates: assocOffice.size,
     filled, csv: serializeStatCsv(f), xlsx: await statXlsx(f), fileName: `${out} - terisi`,
-    needOffices, needAssocs, inactiveWithGc: [...inactiveWithGc], matched: assocAgent.size, totals: { file: fileTotal },
+    needOffices, needAssocs, agentList, inactiveWithGc: [...inactiveWithGc], matched: assocAgent.size, totals: { file: fileTotal },
   };
 }
 
