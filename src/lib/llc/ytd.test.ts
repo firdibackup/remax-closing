@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { computeStats, llcNumber, llcValue, nameMatches, nameScore, nameTokens, officeKey, parseStatCsv, serializeStatCsv, statCells, statKey, type LineLite } from "./ytd.ts";
+import { computeStats, llcNumber, llcValue, nameMatches, nameScore, nameTokens, officeKey, parseStatCsv, serializeStatCsv, statCells, statKey, suggestAgents, type LineLite } from "./ytd.ts";
 
 const CSV = "OFFICEID;LEGACYOFFICEID;OFFICENAME;ASSOCIATEID;ASSOCIATELEGACYID;ASSOCIATENAME;STATISTICSDATE;STATISTICSTYPE;STATISTICSSCOPE;CURRENCY;ACTIVE_FLAG;COMMISSIONAMOUNT;LISTING;LISTINGAMOUNT;SALE;SALEAMOUNT;TEAMID;TEAMNAME\r\n"
   + "100439739;R5520002;REMAX Golden Star;100060399;20503065;Luhur Vincent;2026-10-31;RES;YTD;IDR;ACTIVE;;;;;;;\r\n";
@@ -78,4 +78,20 @@ test("angka sel LLC → number untuk XLSX", () => {
   assert.equal(llcValue("17479729.5"), 17479729.5);
   assert.equal(llcValue("3"), 3);
   assert.equal(llcValue(""), null);
+});
+
+test("suggestAgents: saran urut paling mirip, pilih otomatis hanya kalau jelas", () => {
+  const c = (id: string, n: string, sameOffice = false, gc = 0, nick?: string) => ({ id, names: [n], nick, sameOffice, gc });
+  const r = suggestAgents("SANTOSO WILIAM", [c("a", "WILLIAM SANTOSO", true, 5), c("b", "WILLY SANTOSA"), c("x", "BUDI HARTONO")]);
+  assert.equal(r.ids[0], "a");
+  assert.ok(!r.ids.includes("x"));
+  assert.equal(r.pick, "a");
+  // Dua kandidat sama mirip: hanya disarankan, tidak dipilih otomatis.
+  const t = suggestAgents("SRI WAHYUNI", [c("p", "SRI WAHYUNI"), c("q", "SRI WAHYUNI")]);
+  assert.deepEqual([t.ids.length, t.pick], [2, null]);
+  // Hanya satu kata sama (marga) bukan saran; nama panggilan saja tidak dipilih otomatis.
+  assert.deepEqual(suggestAgents("Kurniawan Rendi", [c("v", "VERAWATI KURNIAWAN")]), { ids: [], pick: null });
+  assert.equal(suggestAgents("Novita", [c("n", "NOVITA SUTANTO", false, 0, "NOVITA")]).pick, null);
+  // Beda spasi saja tetap disarankan.
+  assert.deepEqual(suggestAgents("Wulansari Wulansari", [c("w", "WULAN SARI")]).ids, ["w"]);
 });
