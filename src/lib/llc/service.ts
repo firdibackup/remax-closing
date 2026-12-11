@@ -93,7 +93,7 @@ export async function deleteLlcUpload(key: string): Promise<boolean> {
 export type NeedAssoc = { assocId: string; name: string; office: string; likely: boolean };
 export type AgentOption = { id: string; name: string; code: string; induk: string; status: string };
 export type NeedOffice = { officeId: string; name: string; options: string[] };
-export type PreviewRow = { office: string; associate: string; agent: string; type: StatType; cells: string[]; inactive: boolean };
+export type PreviewRow = { office: string; associate: string; agent: string; agentId: string | null; type: StatType; cells: string[]; inactive: boolean };
 export type LlcResult = {
   ok: boolean; message: string;
   year?: number; month?: number; rows?: number; associates?: number;
@@ -231,7 +231,7 @@ export async function fillLlc(text: string, fileName: string): Promise<LlcResult
       fileTotal += s!.commission;
       const inactive = (r[cFlag] ?? "").toUpperCase() === "INACTIVE";
       if (inactive) inactiveWithGc.add(`${r[cOff]} · ${r[cAs]}`);
-      filled.push({ office: r[cOff], associate: r[cAs], agent: agents.get(agentId!)?.name ?? "", type: type!, cells, inactive });
+      filled.push({ office: r[cOff], associate: r[cAs], agent: agents.get(agentId!)?.name ?? "", agentId: agentId ?? null, type: type!, cells, inactive });
     }
   }
   const out = fileName.replace(/\.(csv|xlsx)$/i, "").trim() || "YTDStatUpload";

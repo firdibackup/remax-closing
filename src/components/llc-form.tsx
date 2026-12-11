@@ -5,6 +5,7 @@ import { deleteLlcSaved, runLlc } from "@/app/actions/llc";
 import type { LlcResult, LlcSaved } from "@/lib/llc/service";
 import { ActionDialog } from "@/components/action-dialog";
 import { AgentPicker } from "@/components/agent-picker";
+import { AgentLink } from "@/components/agent-link";
 import { PendingButton } from "@/components/spinner";
 import { BULAN, Badge, Card, Kpi, btnCls, btnPriCls, fmtWib, rupiah, selectCls } from "@/components/ui";
 
@@ -166,7 +167,7 @@ function Result({ r, pending, onChoices }: { r: Ok; pending: boolean; onChoices:
                       <tr key={x.assocId}>
                         <td className="whitespace-nowrap">{x.office}</td>
                         <td className="font-semibold">{x.name}</td>
-                        <td><AgentPicker name={`assoc:${x.assocId}`} agents={r.agentList ?? []} label={`Cari agen sistem untuk ${x.name}`} /></td>
+                        <td><AgentPicker name={`assoc:${x.assocId}`} agents={r.agentList ?? []} label={`Cari agen sistem untuk ${x.name}`} year={r.year ?? new Date().getFullYear()} /></td>
                       </tr>
                     ))}</tbody>
                   </table></div>
@@ -198,7 +199,7 @@ function Result({ r, pending, onChoices }: { r: Ok; pending: boolean; onChoices:
               <tr key={i}>
                 <td className="whitespace-nowrap">{x.office}</td>
                 <td className="whitespace-nowrap font-semibold">{x.associate}{x.inactive ? <span className="ml-1.5"><Badge tone="amber">INACTIVE</Badge></span> : null}</td>
-                <td className="whitespace-nowrap text-[var(--ink-2)]">{x.agent}</td>
+                <td className="whitespace-nowrap text-[var(--ink-2)]"><AgentLink id={x.agentId} name={x.agent} year={r.year ?? new Date().getFullYear()} /></td>
                 <td>{x.type}</td>
                 {x.cells.map((c, j) => <td key={j} className="num">{c}</td>)}
               </tr>
