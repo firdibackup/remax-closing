@@ -55,7 +55,7 @@ export function TopAgentBoard({ view }: { view: TopAgentView }) {
         </div>
         <header className="bg-[#061325]/85 px-5 lg:px-16">
           <div className={`${WRAP} flex h-[58px] items-center gap-3 lg:h-[70px] lg:gap-7`}>
-            <Image src={logo} alt="RE/MAX" className="h-auto w-[79px] lg:w-[116px]" />
+            <Image src={logo} alt="REMAX" className="h-auto w-[79px] lg:w-[116px]" />
             <span className="border-l border-[#b6d0f0]/40 py-1 pl-3 text-[11px] font-semibold text-[#d9e6fa] lg:pl-7 lg:text-sm">Reporting Closing</span>
           </div>
         </header>
@@ -89,7 +89,7 @@ export function TopAgentBoard({ view }: { view: TopAgentView }) {
           {agents.length >= TABLE_FROM ? <RankTable key={view.selected} agents={agents} onOpen={setOpen} /> : null}
         </div>
       </div>
-      <footer className="border-t border-[#d3ddec] bg-[#e3eaf6] px-5 py-6 text-[13px] font-semibold text-[#3b5272] lg:px-16"><div className={WRAP}>RE/MAX Indonesia / Top Agent</div></footer>
+      <footer className="border-t border-[#d3ddec] bg-[#e3eaf6] px-5 py-6 text-[13px] font-semibold text-[#3b5272] lg:px-16"><div className={WRAP}>REMAX Indonesia / Top Agent</div></footer>
       <TopAgentHistory agent={open} months={months} onClose={() => setOpen(null)} />
     </main>
   );

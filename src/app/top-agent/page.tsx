@@ -5,8 +5,8 @@ import { loadTopAgents } from "@/lib/top-agent/data";
 // Top Agent untuk umum (tanpa login, lihat isPublicPath): peringkat satu bulan terkunci (?bulan=YYYY-MM, bawaan bulan terakhir).
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
-  title: "Top Agent Indonesia | RE/MAX Indonesia",
-  description: "Peringkat bulanan agen RE/MAX Indonesia.",
+  title: "Top Agent Indonesia | REMAX Indonesia",
+  description: "Peringkat bulanan agen REMAX Indonesia.",
   robots: { index: false, follow: false },
 };
 
