@@ -8,7 +8,7 @@ import { fetchActiveLines } from "@/lib/supabase/fetch-lines";
 import { cached } from "@/lib/closing/cache";
 import { loadPeriods } from "@/lib/closing/period-data";
 import { periodState } from "@/lib/closing/periods";
-import { officeLabel, posterName } from "@/lib/top-ma/format";
+import { posterName, posterOffice, titleCase } from "@/lib/top-ma/format";
 import { downloadPhoto, ensurePhotos, loadPhotoRows, type PhotoRow } from "@/lib/top-ma/photos";
 import { cutPlainBackground } from "@/lib/top-agent/cutout";
 import { buildEntries, buildMonths, historyMonths, monthId, type Change, type Entry } from "@/lib/top-agent/rank";
@@ -48,7 +48,7 @@ const topIds = (entries: Entry[]) => entries.slice(0, PHOTO_RANKS).flatMap((e) =
 // Kode foto di URL: berubah kalau agen di peringkat itu atau fotonya berubah, jadi cache tidak pernah menampilkan wajah orang lain.
 const photoCode = (row: PhotoRow) => createHash("sha256").update(`${row.agent_id}|${row.updated_at}`).digest("hex").slice(0, 16);
 
-export type PublicAgent = { rank: number; name: string; office: string; change: Change; streak: string | null; history: (number | null)[]; photo: string | null };
+export type PublicAgent = { rank: number; name: string; reported: string; code: string | null; office: string; change: Change; streak: string | null; history: (number | null)[]; photo: string | null };
 export type TopAgentView = { selected: string; months: { year: number; month: number }[]; options: { year: number; month: number }[]; agents: PublicAgent[] };
 
 export async function loadTopAgents(bulan?: string): Promise<TopAgentView | null> {
@@ -66,10 +66,13 @@ export async function loadTopAgents(bulan?: string): Promise<TopAgentView | null
     options: months.filter((m) => m.list).map(({ year, month }) => ({ year, month })).reverse(),
     agents: entries.map((e): PublicAgent => {
       const row = e.agentId ? rows.get(e.agentId) : undefined;
+      const agent = e.agentId ? agents.get(e.agentId) : undefined;
       return {
         rank: e.rank,
-        name: posterName((e.agentId && agents.get(e.agentId)?.name) || e.ma),
-        office: `RE/MAX ${officeLabel(e.induk)}`,
+        name: posterName(agent?.name || e.ma), // nama panggilan master
+        reported: titleCase(e.reported.join(" / ") || e.ma),
+        code: agent?.employee_code || null,
+        office: posterOffice(e.induk),
         change: e.change,
         streak: e.streak?.label ?? null,
         history: e.history,

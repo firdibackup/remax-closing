@@ -1,5 +1,5 @@
 // Top Agent publik (/top-agent): peringkat nasional per bulan dan riwayat posisinya. Murni (tanpa I/O), diuji di rank.test.ts.
-// Hasil buildEntries() dikirim ke halaman tanpa login: hanya posisi, nama, kantor, riwayat. GC, role, dan ID agen tidak ikut.
+// Hasilnya dikirim ke halaman tanpa login: posisi, nama, kantor, riwayat, nama di laporan, Agent ID. GC dan role tidak ikut.
 
 import { rankMa, type RekapLine } from "../closing/rekap.ts";
 
@@ -8,7 +8,8 @@ export const HISTORY_MONTHS = 12;
 const MIN_STREAK = 2;
 const TIERS = [5, 10, TOP_LIMIT];
 
-export type Ranked = { key: string; agentId: string | null; ma: string; induk: string };
+// reported = nama MA yang tertulis di laporan bulan itu (bisa lebih dari satu ejaan, huruf besar), untuk crosscheck.
+export type Ranked = { key: string; agentId: string | null; ma: string; reported: string[]; induk: string };
 // list null = bulan itu belum terkunci / tidak ada periodenya (jeda di grafik).
 export type MonthRank = { year: number; month: number; list: Ranked[] | null };
 
@@ -17,8 +18,9 @@ export const monthId = (m: { year: number; month: number }) => `${m.year}-${Stri
 // 100 besar satu bulan: GC agen dijumlah dari semua kantor; kantor yang tampil = kantor dengan GC terbesar bulan itu.
 // GC sama persis → closing lebih banyak dulu, lalu urut nama, supaya urutannya selalu tetap.
 export function rankMonth(rows: RekapLine[], year: number, month: number): Ranked[] {
-  const by = new Map<string, Ranked & { gc: number; count: number }>();
-  for (const r of rankMa(rows.filter((x) => x.periods?.year === year), { month })) {
+  const inMonth = rows.filter((x) => x.periods?.year === year && x.periods.month === month);
+  const by = new Map<string, Omit<Ranked, "reported"> & { gc: number; count: number }>();
+  for (const r of rankMa(inMonth, { month })) {
     const key = r.key.slice(r.induk.length + 1);
     const cur = by.get(key); // rankMa urut GC terbesar, jadi baris pertama = kantor utama
     by.set(key, cur ? { ...cur, gc: cur.gc + r.gc, count: cur.count + r.count } : { key, agentId: r.agentId, ma: r.ma, induk: r.induk, gc: r.gc, count: r.count });
@@ -26,8 +28,11 @@ export function rankMonth(rows: RekapLine[], year: number, month: number): Ranke
   return [...by.values()]
     .sort((a, b) => b.gc - a.gc || b.count - a.count || a.ma.localeCompare(b.ma) || a.key.localeCompare(b.key))
     .slice(0, TOP_LIMIT)
-    .map(({ key, agentId, ma, induk }) => ({ key, agentId, ma, induk }));
+    .map(({ key, agentId, ma, induk }) => ({ key, agentId, ma, reported: reportedNames(agentId ? inMonth.filter((r) => r.agent_id === agentId).map((r) => r.ma_name) : [ma]), induk }));
 }
+
+// Ejaan yang hanya beda huruf besar/kecil atau spasi dihitung satu.
+const reportedNames = (names: (string | null)[]) => [...new Set(names.map((n) => (n ?? "").trim().replace(/\s+/g, " ").toUpperCase()).filter(Boolean))];
 
 // Deret bulan kalender tanpa lompatan dari bulan terkunci pertama sampai terakhir.
 export function buildMonths(rows: RekapLine[], locked: { year: number; month: number }[]): MonthRank[] {
@@ -72,14 +77,14 @@ export function streakOf(ranks: (number | null)[]): { months: number; label: str
   return null;
 }
 
-export type Entry = { rank: number; ma: string; induk: string; agentId: string | null; change: Change; streak: ReturnType<typeof streakOf>; history: (number | null)[] };
+export type Entry = { rank: number; ma: string; reported: string[]; induk: string; agentId: string | null; change: Change; streak: ReturnType<typeof streakOf>; history: (number | null)[] };
 
 // Isi satu bulan. history sejajar dengan historyMonths() (maks. 12 bulan sampai bulan itu); null = di luar 100 besar / tidak ada data.
 export function buildEntries(months: MonthRank[], at: number): Entry[] {
   const maps = months.slice(0, at + 1).map((m) => new Map((m.list ?? []).map((r, i) => [r.key, i + 1])));
   return (months[at]?.list ?? []).map((r, i) => {
     const ranks = maps.map((m) => m.get(r.key) ?? null);
-    return { rank: i + 1, ma: r.ma, induk: r.induk, agentId: r.agentId, change: changeOf(ranks, !!months[at - 1]?.list), streak: streakOf(ranks), history: ranks.slice(-HISTORY_MONTHS) };
+    return { rank: i + 1, ma: r.ma, reported: r.reported, induk: r.induk, agentId: r.agentId, change: changeOf(ranks, !!months[at - 1]?.list), streak: streakOf(ranks), history: ranks.slice(-HISTORY_MONTHS) };
   });
 }
 

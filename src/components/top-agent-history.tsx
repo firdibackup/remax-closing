@@ -31,7 +31,17 @@ export function TopAgentHistory({ agent, months, onClose }: Props) {
               <svg viewBox="0 0 14 14" className="h-3.5 w-3.5" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" aria-hidden><path d="M1 1l12 12M13 1L1 13" /></svg>
             </button>
           </div>
-          <dl className="mt-5 grid grid-cols-2 rounded-lg bg-[#e8f0ff] py-3">
+          <dl className="mt-4 grid grid-cols-2 border-t border-[#cfd9e8] pt-3">
+            <div className="min-w-0 px-3.5">
+              <dt className="text-[11px] font-bold uppercase tracking-[.05em] text-[#3b5272]">Nama di laporan</dt>
+              <dd className="mt-1 text-[15px] font-semibold leading-snug wrap-anywhere">{agent.reported}</dd>
+            </div>
+            <div className="px-3.5">
+              <dt className="text-[11px] font-bold uppercase tracking-[.05em] text-[#3b5272]">ID agent</dt>
+              <dd className="mt-1 text-[15px] font-semibold leading-snug">{agent.code ?? "—"}</dd>
+            </div>
+          </dl>
+          <dl className="mt-3.5 grid grid-cols-2 rounded-lg bg-[#e8f0ff] py-3">
             <div className="px-3.5">
               <dt className="text-[11px] font-bold uppercase tracking-[.05em] text-[#3b5272]">Posisi {BULAN[last.month - 1]}</dt>
               <dd className="mt-1 text-2xl font-bold">#{agent.rank}</dd>

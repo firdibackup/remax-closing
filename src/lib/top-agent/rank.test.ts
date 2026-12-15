@@ -17,6 +17,12 @@ test("GC sama: closing lebih banyak dulu, lalu nama", () => {
   assert.deepEqual(rankMonth(rows, 2026, 1).map((r) => r.ma), ["Z", "B", "C"]);
 });
 
+test("nama di laporan: semua ejaan bulan itu, beda huruf besar/kecil dihitung satu", () => {
+  const as = (month: number, ma_name: string): RekapLine => ({ ...line(month, "A", 10), ma_name });
+  const rows = [as(1, "DEVI"), as(1, "Devianty Hidayat"), as(1, "devi "), as(2, "LAIN"), line(1, "B", 5)];
+  assert.deepEqual(rankMonth(rows, 2026, 1).map((r) => r.reported), [["DEVI", "DEVIANTY HIDAYAT"], ["B"]]);
+});
+
 test("bulan yang belum terkunci jadi jeda, bukan dilewati", () => {
   const rows = [line(12, "A", 10, "EAGLE", 2025), line(2, "A", 10)];
   const m = buildMonths(rows, [{ year: 2025, month: 12 }, { year: 2026, month: 2 }]);
