@@ -45,6 +45,7 @@ export default async function TopMaPage({ searchParams }: Props) {
       <PageHeader eyebrow="Laporan · rekap" title={`Top MA ${year}`} desc={`Peringkat MA berdasarkan GC (Σ Total Komisi) per bulan atau YTD, setara sheet “Top MA ${year}”.`} actions={<>
         {posterOff ? <span role="link" aria-disabled="true" tabIndex={0} className={`${btnCls} cursor-not-allowed opacity-50`} title={posterOff} aria-label={`${posterLabel} (${posterOff})`}>{posterLabel}</span>
           : <Link href={posterHref} className={btnPriCls}>{posterLabel}</Link>}
+        <a href="/top-agent" target="_blank" rel="noreferrer" className={btnCls} title="Peringkat per bulan tanpa GC, bisa dibuka siapa saja">Halaman publik Top Agent</a>
         <PrintButton />
       </>} />
       <div className="no-print mb-4 flex flex-wrap items-center gap-2.5">
