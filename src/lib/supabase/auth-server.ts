@@ -19,6 +19,11 @@ export async function supabaseAuth() {
   });
 }
 
+// true di halaman publik (diset proxy): tanpa menu dan tanpa data admin di layout.
+export async function isPublicView(): Promise<boolean> {
+  return (await headers()).get(ACCESS_HEADER) === "public";
+}
+
 // true kalau request datang dari link finance (diset proxy): sembunyikan semua aksi ubah.
 export async function isFinanceView(): Promise<boolean> {
   return (await headers()).get(ACCESS_HEADER) === "finance";

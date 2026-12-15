@@ -34,5 +34,9 @@ export function isBotRequest(authorization: string | null): boolean {
 
 export const isFinancePath = (pathname: string) => FINANCE_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 
+// Halaman Top Agent untuk umum (tanpa login) dan foto peringkat 1–10-nya. Halaman lain tetap terkunci.
+const PUBLIC_PATH = /^\/top-agent(\/foto\/\d{4}-\d{2}\/\d{1,2})?$/;
+export const isPublicPath = (pathname: string) => PUBLIC_PATH.test(pathname);
+
 // Tujuan setelah login: hanya path relatif di aplikasi ini (cegah open redirect).
 export const safeNext = (next: string | null | undefined) => (next && next.startsWith("/") && !next.startsWith("//") ? next : "/");

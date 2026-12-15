@@ -1,12 +1,13 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
-import { ACCESS_HEADER, FINANCE_COOKIE, isAdminEmail, isBotPath, isBotRequest, isFinancePath, isFinanceToken } from "@/lib/auth";
+import { ACCESS_HEADER, FINANCE_COOKIE, isAdminEmail, isBotPath, isBotRequest, isFinancePath, isFinanceToken, isPublicPath } from "@/lib/auth";
 import { publicEnv } from "@/lib/supabase/client";
 import { REMEMBER_MAX_AGE, rememberFilters } from "@/lib/remember-filters";
 
 const FINANCE_COOKIE_DAYS = 30;
 
 // Semua halaman, ekspor, dan server action wajib login superadmin (sesi diverifikasi ke Supabase Auth).
+// Publik: GET/HEAD ke /top-agent saja (isPublicPath).
 // Finance: GET/HEAD ke Laporan & Rekon saja, lewat link ?akses=<FINANCE_TOKEN>. Bot Hermes: /api/bot/* dengan BOT_API_KEY.
 export async function proxy(request: NextRequest) {
   const { pathname, searchParams } = request.nextUrl;
@@ -16,6 +17,13 @@ export async function proxy(request: NextRequest) {
     return isBotRequest(request.headers.get("authorization"))
       ? NextResponse.next()
       : NextResponse.json({ status: "error", message: "Kunci bot tidak valid." }, { status: 401 });
+  }
+  // Top Agent publik: hanya baca. POST ditolak di sini karena server action bisa dipanggil lewat path mana pun.
+  if (isPublicPath(pathname)) {
+    if (request.method !== "GET" && request.method !== "HEAD") return new NextResponse("Halaman ini hanya bisa dibaca.", { status: 405 });
+    const h = new Headers(request.headers);
+    h.set(ACCESS_HEADER, "public");
+    return NextResponse.next({ request: { headers: h } });
   }
 
   const akses = searchParams.get("akses");

@@ -4,7 +4,7 @@ import { Inter, Inter_Tight } from "next/font/google";
 import { AppShell } from "@/components/app-shell";
 import { autoLockPeriods } from "@/lib/closing/auto-lock";
 import { pendingOfficeCount } from "@/lib/closing/period-data";
-import { isFinanceView } from "@/lib/supabase/auth-server";
+import { isFinanceView, isPublicView } from "@/lib/supabase/auth-server";
 import "./globals.css";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
@@ -22,6 +22,14 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   } catch (e) {
     console.error("[auto-lock]", e);
   }
+  const fonts = `${inter.variable} ${interTight.variable} h-full antialiased`;
+  if (await isPublicView()) {
+    return (
+      <html lang="id" data-theme="light" className={fonts}>
+        <body className="min-h-full">{children}</body>
+      </html>
+    );
+  }
   const mode = (await isFinanceView()) ? "finance" : "admin";
   // Mode terang/gelap dari cookie (diset tombol di sidebar); bawaan terang.
   const theme = (await cookies()).get("theme")?.value === "dark" ? "dark" : "light";
@@ -35,7 +43,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     }
   }
   return (
-    <html lang="id" data-theme={theme} className={`${inter.variable} ${interTight.variable} h-full antialiased`}>
+    <html lang="id" data-theme={theme} className={fonts}>
       <body className="min-h-full">
         <AppShell mode={mode} pending={pending} theme={theme}>{children}</AppShell>
       </body>
