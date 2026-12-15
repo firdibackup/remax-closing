@@ -89,4 +89,4 @@ python3 scripts/import_contacts.py --selftest
 python3 scripts/office_names.py
 ```
 
-Skema database: `supabase/migrations/` (0001–0006 sudah diterapkan di Supabase).
+Skema database: `supabase/migrations/` (0001–0008 dan 0010 sudah diterapkan di Supabase; 0009 belum).

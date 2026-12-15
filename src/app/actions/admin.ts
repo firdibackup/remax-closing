@@ -6,6 +6,7 @@ import { audit, fail, ok, str, type ActionResult } from "@/lib/closing/audit";
 import { isInputOpen, parseWibLocal, type PeriodLike } from "@/lib/closing/periods";
 import { KATEGORI_RATES } from "@/lib/closing/calc";
 import { normalizePhone } from "@/lib/closing/phone";
+import { isMapsUrl } from "@/lib/closing/maps-url";
 
 const UUID = /^[0-9a-f-]{36}$/i;
 const done = (msg: string) => { refreshAll(); return ok(msg); };
@@ -49,8 +50,9 @@ export async function setPeriodStatus(_: ActionResult, fd: FormData): Promise<Ac
 const RATES: Record<string, readonly [number, number]> = KATEGORI_RATES;
 export async function saveOffice(_: ActionResult, fd: FormData): Promise<ActionResult> {
   const id = str(fd, "id"), kategori = str(fd, "kategori");
-  const row = { office_code: str(fd, "office_code").toUpperCase(), induk_name: str(fd, "induk_name").toUpperCase(), cabang_name: str(fd, "cabang_name"), kategori, report_channel: str(fd, "report_channel") || "GENIUS", status: str(fd, "status") || "aktif", alamat: str(fd, "alamat") || null };
+  const row = { office_code: str(fd, "office_code").toUpperCase(), induk_name: str(fd, "induk_name").toUpperCase(), cabang_name: str(fd, "cabang_name"), kategori, report_channel: str(fd, "report_channel") || "GENIUS", status: str(fd, "status") || "aktif", alamat: str(fd, "alamat") || null, kota: str(fd, "kota") || null, maps_url: str(fd, "maps_url") || null };
   if (!row.office_code || !row.induk_name || !row.cabang_name) return fail("Office ID, induk, dan nama cabang wajib diisi.");
+  if (row.maps_url && !isMapsUrl(row.maps_url)) return fail("Link lokasi harus link Google Maps, mis. https://maps.app.goo.gl/…");
   if (!RATES[kategori]) return fail("Pilih kategori tarif 3,5% atau 9%. Tarif tidak ditebak sistem.");
   const full = { ...row, royalty_rate: RATES[kategori][0], ssdf_rate: RATES[kategori][1], updated_at: new Date().toISOString() };
   const db = supabaseClosingAdmin();
