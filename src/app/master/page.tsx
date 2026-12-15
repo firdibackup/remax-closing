@@ -4,7 +4,7 @@ import { fetchActiveLines, type LineRow } from "@/lib/supabase/fetch-lines";
 import { AgentForm, OfficeForm } from "@/components/admin-forms";
 import { ContactLinks } from "@/components/contact-forms";
 import { AutoSubmitSelect } from "@/components/auto-submit-select";
-import { AgentDrawer, OfficeDrawer, roleBadge, statusBadge, type AgentRow, type Assignment, type OfficeRow } from "@/components/master-drawers";
+import { AgentDrawer, MapsLink, OfficeDrawer, roleBadge, statusBadge, type AgentRow, type Assignment, type OfficeRow } from "@/components/master-drawers";
 import { loadContacts, pickPrimary } from "@/lib/closing/contacts";
 import { Badge, Card, Kpi, PageHeader, Seg, btnCls, btnPriCls, fmt, fmtDate, katLabel, selectCls } from "@/components/ui";
 import { NavForm, NavSubmit } from "@/components/pending";
@@ -13,7 +13,7 @@ import { loadYear } from "@/lib/closing/period-data";
 // Master Kantor & Agen (mockup v8): tabel + filter, panel detail lewat ?open=<id>. Agen & kantor tidak pernah dibuat otomatis.
 export const dynamic = "force-dynamic";
 
-type Props = { searchParams: Promise<{ tab?: string; q?: string; st?: string; role?: string; ast?: string; cab?: string; open?: string }> };
+type Props = { searchParams: Promise<{ tab?: string; q?: string; st?: string; role?: string; ast?: string; cab?: string; kota?: string; open?: string }> };
 type Stat = { n: number; gc: number };
 
 const isActive = (s: string) => /aktif/i.test(s);
@@ -36,7 +36,7 @@ export default async function MasterPage({ searchParams }: Props) {
   // Statistik transaksi/GC agen & kantor: tahun default (terakhir yang sudah mulai).
   const { year } = await loadYear();
   const [officesRes, agentsRes, asgRes, contacts, lines] = await Promise.all([
-    db.from("offices").select("id,office_code,induk_name,cabang_name,kategori,status,report_channel,alamat").order("cabang_name").limit(1000),
+    db.from("offices").select("id,office_code,induk_name,cabang_name,kategori,status,report_channel,alamat,kota,maps_url").order("cabang_name").limit(1000),
     db.from("agents").select("id,employee_code,name,full_name,sheet_name,aliases,role,status").order("name").limit(5000),
     db.from("agent_assignments").select("agent_id,office_id,start_date,end_date,alasan").order("start_date").limit(10000),
     loadContacts(),
@@ -74,12 +74,14 @@ export default async function MasterPage({ searchParams }: Props) {
 
   const ost = sp.st ?? "aktif";
   const oView = offices.filter((o) => (ost === "all" || (ost === "tutup" ? !isActive(o.status) : isActive(o.status)))
-    && (!needle || [o.office_code, o.induk_name, o.cabang_name, ...(contacts.get(o.id) ?? []).map((c) => c.nama)].some((x) => norm(x).includes(needle))));
+    && (!sp.kota || o.kota === sp.kota)
+    && (!needle || [o.office_code, o.induk_name, o.cabang_name, o.kota, ...(contacts.get(o.id) ?? []).map((c) => c.nama)].some((x) => norm(x).includes(needle))));
   const aView = agents.filter((a) => (!sp.role || a.role === sp.role)
     && (!sp.ast || (sp.ast === "pindahan" ? moved(a.id) : a.status === sp.ast))
     && (!sp.cab || history.get(a.id)?.some((h) => h.office_id === sp.cab))
     && (!needle || [a.employee_code, a.name, a.full_name, a.sheet_name, ...(a.aliases ?? [])].some((x) => norm(x).includes(needle))));
   const activeOffices = offices.filter((o) => isActive(o.status));
+  const cities = [...new Set(offices.flatMap((o) => o.kota ?? []))].sort((a, b) => a.localeCompare(b, "id"));
 
   return (
     <main className="mx-auto max-w-[1400px] p-6">
@@ -98,7 +100,7 @@ export default async function MasterPage({ searchParams }: Props) {
         ]} />
         <NavForm action="/master" className="flex flex-wrap gap-2">
           <input type="hidden" name="tab" value={isAgen ? "agen" : "kantor"} />
-          <input name="q" defaultValue={sp.q ?? ""} placeholder={isAgen ? "Cari nama / Agent ID…" : "Cari kantor / Office ID / nama admin…"} aria-label="Cari" className={`${selectCls} min-w-[220px]`} />
+          <input name="q" defaultValue={sp.q ?? ""} placeholder={isAgen ? "Cari nama / Agent ID…" : "Cari kantor / Office ID / kota / nama admin…"} aria-label="Cari" className={`${selectCls} min-w-[220px]`} />
           {isAgen ? (
             <>
               <AutoSubmitSelect name="role" defaultValue={sp.role ?? ""} className={selectCls} aria-label="Role"><option value="">Semua role</option><option value="agent_property">Agent Property</option><option value="franchise_owner">Franchise Owner</option></AutoSubmitSelect>
@@ -106,7 +108,10 @@ export default async function MasterPage({ searchParams }: Props) {
               <AutoSubmitSelect name="cab" defaultValue={sp.cab ?? ""} className={selectCls} aria-label="Kantor"><option value="">Semua kantor</option>{offices.map((o) => <option key={o.id} value={o.id}>{o.cabang_name}</option>)}</AutoSubmitSelect>
             </>
           ) : (
-            <AutoSubmitSelect name="st" defaultValue={ost} className={selectCls} aria-label="Status kantor">{OFFICE_STATUS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</AutoSubmitSelect>
+            <>
+              <AutoSubmitSelect name="kota" defaultValue={sp.kota ?? ""} className={selectCls} aria-label="Kota"><option value="">Semua kota</option>{cities.map((k) => <option key={k} value={k}>{k}</option>)}</AutoSubmitSelect>
+              <AutoSubmitSelect name="st" defaultValue={ost} className={selectCls} aria-label="Status kantor">{OFFICE_STATUS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</AutoSubmitSelect>
+            </>
           )}
           <NavSubmit className={btnPriCls}>Cari</NavSubmit>
         </NavForm>
@@ -146,7 +151,7 @@ export default async function MasterPage({ searchParams }: Props) {
             </table>
           ) : (
             <table className="t">
-              <thead><tr><th>Office ID</th><th>Kantor</th><th>Kategori</th><th>Kanal</th><th>Admin</th><th className="num">Agen aktif</th><th className="num">Transaksi {year}</th><th>Status</th><th /></tr></thead>
+              <thead><tr><th>Office ID</th><th>Kantor</th><th>Kota &amp; lokasi</th><th>Kategori</th><th>Kanal</th><th>Admin</th><th className="num">Agen aktif</th><th className="num">Transaksi {year}</th><th>Status</th><th /></tr></thead>
               <tbody>
                 {oView.map((o) => {
                   const admin = pickPrimary(contacts.get(o.id) ?? []);
@@ -154,6 +159,7 @@ export default async function MasterPage({ searchParams }: Props) {
                     <tr key={o.id}>
                       <td className="font-mono text-[12.5px]">{o.office_code || "—"}</td>
                       <td><Link href={openHref(o.id)} scroll={false} className="font-semibold text-[var(--ink)] no-underline hover:underline">{o.cabang_name}</Link><div className="text-[11.5px] text-[var(--muted)]">{o.induk_name}</div></td>
+                      <td className="whitespace-nowrap">{o.kota || "—"}{o.maps_url ? <div className="mt-0.5"><MapsLink url={o.maps_url} cabang={o.cabang_name} /></div> : null}</td>
                       <td><Badge tone={o.kategori === "9" ? "blue" : "gray"}>{katLabel(o.kategori)} + PPN</Badge></td>
                       <td>{o.report_channel === "EXCEL" ? <Badge tone="green">Excel</Badge> : <Badge tone="blue">Genius</Badge>}</td>
                       <td className="min-w-[200px]">{admin ? <ContactLinks contact={admin} /> : <Badge tone="amber">Belum ada</Badge>}</td>
@@ -164,7 +170,7 @@ export default async function MasterPage({ searchParams }: Props) {
                     </tr>
                   );
                 })}
-                {!oView.length && <tr><td colSpan={9} className="p-10 text-center text-[var(--muted)]">Tidak ada kantor.</td></tr>}
+                {!oView.length && <tr><td colSpan={10} className="p-10 text-center text-[var(--muted)]">Tidak ada kantor.</td></tr>}
               </tbody>
             </table>
           )}

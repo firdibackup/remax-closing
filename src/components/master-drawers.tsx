@@ -7,7 +7,7 @@ import type { Contact } from "@/lib/closing/contacts";
 import type { LineRow } from "@/lib/supabase/fetch-lines";
 
 // Panel detail Master (mockup: drawer kantor & agen). Dirender server lewat ?open=<id>; tutup = link tanpa ?open.
-export type OfficeRow = { id: string; alamat: string | null; office_code: string; induk_name: string; cabang_name: string; kategori: string; status: string; report_channel: string | null };
+export type OfficeRow = { id: string; alamat: string | null; kota: string | null; maps_url: string | null; office_code: string; induk_name: string; cabang_name: string; kategori: string; status: string; report_channel: string | null };
 export type AgentRow = { id: string; employee_code: string; name: string; full_name: string | null; sheet_name: string | null; aliases?: string[] | null; role: string; status: string };
 export type Assignment = { agent_id: string; office_id: string; start_date: string; end_date: string | null; alasan: string };
 
@@ -17,6 +17,10 @@ const btnSm = "rounded-lg border border-[var(--line)] bg-[var(--card)] px-2.5 py
 const btnPriSm = "rounded-lg bg-[var(--blue)] px-2.5 py-1 text-[12.5px] font-semibold text-white no-underline hover:bg-[var(--blue-hover)]";
 export const roleBadge = (r: string) => (r === "franchise_owner" ? <Badge tone="red">Franchise Owner</Badge> : <Badge tone="blue">Agent Property</Badge>);
 export const statusBadge = (s: string) => (/aktif/i.test(s) ? <Badge tone="green">Aktif</Badge> : <Badge>{s === "resign" ? "Resign" : s === "tutup" ? "Tutup" : s}</Badge>);
+// Nama kantor ikut dibaca pembaca layar, karena tombolnya berulang di tiap baris tabel.
+export const MapsLink = ({ url, cabang }: { url: string; cabang: string }) => (
+  <a href={url} target="_blank" rel="noopener noreferrer" aria-label={`Buka lokasi ${cabang} di Google Maps`} className="rounded-md border border-[var(--line)] px-1.5 py-0.5 text-[11.5px] font-semibold text-[var(--blue)] no-underline hover:bg-[var(--bg)]">Maps ↗</a>
+);
 const sumGc = (ls: LineRow[]) => ls.reduce((a, l) => a + (Number(l.komisi_gross) || 0), 0);
 
 function Drawer({ closeHref, eyebrow, title, chips, children }: { closeHref: string; eyebrow: ReactNode; title: string; chips: ReactNode; children: ReactNode }) {
@@ -60,7 +64,10 @@ export function OfficeDrawer({ o, closeHref, contacts, activeAgents, year, total
         <OfficeForm office={{ ...o, report_channel: o.report_channel ?? "GENIUS" }} label="Edit kantor" triggerClass={btnPriSm} />
         {/aktif/i.test(o.status) || !(totalLines || agentsEver) ? <DeleteOfficeButton id={o.id} name={o.cabang_name} lines={totalLines} agents={agentsEver} /> : null}
       </div>
-      <Section title="Alamat"><div className="text-[var(--ink-2)]">{o.alamat || <span className="text-[var(--muted)]">Belum diisi</span>}</div></Section>
+      <Section title="Alamat" aside={o.maps_url ? <MapsLink url={o.maps_url} cabang={o.cabang_name} /> : null}>
+        <div className="text-[var(--ink-2)]">{o.alamat || <span className="text-[var(--muted)]">Belum diisi</span>}</div>
+        <div className="mt-1 text-[12.5px] text-[var(--muted)]">Kota: {o.kota || "belum diisi"}{o.maps_url ? "" : " · Link Maps belum diisi"}</div>
+      </Section>
       <Section title="Kontak" aside={<ContactForm officeId={o.id} cabang={o.cabang_name} label="+ Kontak" />}>
         {contacts.length ? (
           <div className="grid gap-2">

@@ -73,10 +73,10 @@ export function PeriodToggle({ id, label, locked }: { id: string; label: string;
   );
 }
 
-export type OfficeVal = { id?: string; office_code: string; induk_name: string; cabang_name: string; kategori: string; report_channel: string; status: string; alamat?: string | null };
+export type OfficeVal = { id?: string; office_code: string; induk_name: string; cabang_name: string; kategori: string; report_channel: string; status: string; alamat?: string | null; kota?: string | null; maps_url?: string | null };
 // initial = isian awal untuk kantor baru (mis. Office ID dari Genius saat closing ditahan).
 export function OfficeForm({ office, initial, label, triggerClass }: { office?: OfficeVal; initial?: Partial<OfficeVal>; label: ReactNode; triggerClass?: string }) {
-  const v = office ?? { office_code: "", induk_name: "", cabang_name: "", kategori: "", report_channel: "GENIUS", status: "aktif", alamat: "", ...initial };
+  const v = office ?? { office_code: "", induk_name: "", cabang_name: "", kategori: "", report_channel: "GENIUS", status: "aktif", alamat: "", kota: "", maps_url: "", ...initial };
   return (
     <ActionDialog label={label} triggerClass={triggerClass} title={office ? office.cabang_name : "Tambah kantor"} eyebrow={office ? "Ubah kantor" : "Kantor baru"} action={saveOffice} submit="Simpan">
       {office?.id ? <input type="hidden" name="id" value={office.id} /> : null}
@@ -91,6 +91,10 @@ export function OfficeForm({ office, initial, label, triggerClass }: { office?: 
         <Field label="Status">{sel("status", v.status, [["aktif", "Aktif"], ["tutup", "Tutup"]])}</Field>
       </div>
       <Field label="Alamat"><textarea name="alamat" rows={2} defaultValue={v.alamat ?? ""} className={inputCls} /></Field>
+      <div className="grid gap-2.5 sm:grid-cols-2">
+        <Field label="Kota"><input name="kota" defaultValue={v.kota ?? ""} placeholder="mis. Jakarta Barat" className={inputCls} /></Field>
+        <Field label="Link Google Maps"><input name="maps_url" type="url" defaultValue={v.maps_url ?? ""} placeholder="https://maps.app.goo.gl/…" className={inputCls} /></Field>
+      </div>
       <p className="rounded-lg bg-[var(--blue-50)] px-3 py-2 text-[12.5px] text-[var(--blue-ink)]">Kategori wajib dipilih admin (sistem tidak menebak). Perubahan kategori hanya berlaku untuk input berikutnya.</p>
     </ActionDialog>
   );
