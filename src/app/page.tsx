@@ -196,6 +196,7 @@ export default async function HomePage({ searchParams }: Props) {
                 </span>
                 </div>
                 {botStatus ? <div className="border-t border-dashed border-[var(--line)] pt-1.5">{botStatus}</div> : null}
+                <Link href={`/kantor/${o.id}?tahun=${p.year}&bulan=${p.month}`} className="text-[11.5px] font-semibold text-[var(--blue)]">Laporan kantor →</Link>
               </div>
             );
           })}
