@@ -11,12 +11,16 @@ import { loadYear, monthsOfYear } from "@/lib/closing/period-data";
 import { loadContacts, pickPrimary } from "@/lib/closing/contacts";
 import { waLink } from "@/lib/closing/phone";
 import { aiConfigured } from "@/lib/ai/ninerouter";
+import { areaSums, UNKNOWN_AREA, UNKNOWN_KEC } from "@/lib/kantor/area";
 import { loadRapor } from "@/lib/kantor/data";
 import { agentLines, composition, kotaSums, median, monthly, officeSums, rankOf, type AgentState, type Split } from "@/lib/kantor/rapor";
 
 // Rapor Kantor (rancangan A, Design Agent): ringkasan, tren, agen, closing bulan itu, asal GC, pembanding, wilayah (kota), analisis AI.
 // Dibuka dari kartu kantor di Beranda. Satu halaman = satu kantor cabang. ?tahun=&bulan= (bulan laporan), ?agen=semua|bulan|belum.
 export const dynamic = "force-dynamic";
+
+// Tanya AI (server action di halaman ini) menunggu 9router sampai 60 detik.
+export const maxDuration = 90;
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ tahun?: string; bulan?: string; agen?: string }> };
 
@@ -62,6 +66,8 @@ export default async function RaporKantorPage({ params, searchParams }: Props) {
   const sameKota = o.kota ? sums.filter((s) => s.kota === o.kota).sort((a, b) => b.gc - a.gc) : [];
   const myKota = kota.find((k) => k.kota === o.kota);
   const comp = composition(ytdLines);
+  const areas = areaSums(ytdLines);
+  const areaRead = ytdLines.length - (areas.find((a) => a.kecamatan === UNKNOWN_AREA)?.count ?? 0);
   const cur = r.mine.filter((l) => l.periods?.month === month).sort((a, b) => (Number(b.komisi_gross) || 0) - (Number(a.komisi_gross) || 0));
   const gcMonth = m.gc[month - 1], prev = month > 1 ? m.gc[month - 2] : 0;
   const closed = agents.filter((a) => a.count > 0);
@@ -254,10 +260,30 @@ export default async function RaporKantorPage({ params, searchParams }: Props) {
         </Card>
       </div>
 
+      <Card className="mb-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--line-2)] px-5 py-4">
+          <div><h2 className="text-[15px] font-bold">Lokasi properti (perkiraan)</h2><div className="text-[12.5px] text-[var(--muted)]">Kecamatan ditebak dari teks alamat closing, bukan data resmi. Januari s.d. {label}.</div></div>
+          <span className="text-xs text-[var(--muted)]">{areaRead} dari {ytdLines.length} alamat terbaca</span>
+        </div>
+        {areas.length ? (
+          <div className="tw tall"><table className="t">
+            <thead><tr><th>Kecamatan</th><th>Kota</th><th className="num">Transaksi</th><th className="num">Jual</th><th className="num">GC</th><th className="num">Porsi GC</th></tr></thead>
+            <tbody>
+              {areas.map((a) => (
+                <tr key={`${a.kota}|${a.kecamatan}`} className={a.kecamatan === UNKNOWN_AREA ? "text-[var(--muted)]" : undefined}>
+                  <td>{a.kecamatan === UNKNOWN_KEC ? "Kecamatan tidak terbaca" : a.kecamatan}</td><td>{a.kota || "-"}</td>
+                  <td className="num">{a.count}</td><td className="num">{a.jual}</td><td className="num font-bold">{jt(a.gc)}</td><td className="num">{me.gc ? pc(a.gc / me.gc) : "-"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table></div>
+        ) : <p className="m-0 p-5 text-[13px] text-[var(--muted)]">Belum ada closing tahun ini.</p>}
+      </Card>
+
       <Card className="mb-4 p-5">
-        <h2 className="mb-1 text-[15px] font-bold">Analisis AI</h2>
-        <p className="mb-3 mt-0 text-[12.5px] text-[var(--muted)]">Lewat 9router. Yang dikirim hanya angka ringkasan dan nama panggilan agen, tanpa Agent ID, alamat, atau kontak. Riset wilayah memakai pengetahuan umum AI, jadi perlu dicek.</p>
-        <RaporAi office={id} year={year} month={month} kota={o.kota} enabled={aiConfigured()} />
+        <h2 className="mb-1 text-[15px] font-bold">Tanya AI</h2>
+        <p className="mb-3 mt-0 text-[12.5px] text-[var(--muted)]">Lewat 9router. Yang dikirim hanya angka ringkasan kantor, jumlah per kecamatan, dan nama panggilan agen, tanpa Agent ID, alamat, atau kontak. Batas 3 pertanyaan per menit.</p>
+        <RaporAi office={id} year={year} month={month} enabled={aiConfigured()} />
       </Card>
 
       <p className="text-[12px] text-[var(--muted)]">GC = total komisi. Transaksi = baris closing per agen; cobroke sesama kantor dihitung untuk tiap agen. Agen aktif dari master (penempatan terakhir), bukan direktori Genius.</p>
