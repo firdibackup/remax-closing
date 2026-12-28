@@ -1,17 +1,19 @@
 "use server";
 
 import { isAdminEmail } from "@/lib/auth";
-import { AI_DOWN, AiError, askAi } from "@/lib/ai/ninerouter";
+import { AI_DOWN, AiError, askAi, searchConfigured, searchWeb } from "@/lib/ai/ninerouter";
 import { allowAi } from "@/lib/ai/rate-limit";
+import { sourcesPrompt, webQuery, type WebSource } from "@/lib/ai/web";
 import { isPreset, PRESETS } from "@/lib/kantor/ai-presets";
-import { areaSums } from "@/lib/kantor/area";
+import { areaSums, UNKNOWN_AREA, UNKNOWN_KEC } from "@/lib/kantor/area";
 import { loadRapor } from "@/lib/kantor/data";
 import { agentLines, composition, kotaSums, median, monthly, officeSums, rankOf } from "@/lib/kantor/rapor";
 import { supabaseAuth } from "@/lib/supabase/auth-server";
 
 // Tanya AI di Rapor Kantor (9router). Hanya angka ringkasan kantor yang dikirim: nama panggilan agen, tanpa Agent ID, alamat, atau kontak.
 // Kecamatan adalah perkiraan dari teks alamat (lib/kantor/area.ts), dikirim sebagai jumlah per kecamatan saja.
-export type AiResult = { ok: true; question: string; text: string } | { ok: false; message: string } | null;
+// Web search (opsional): kata kunci hanya kota/kecamatan/tahun; hasilnya jadi konteks pasar bernomor [n] dan daftar sumber.
+export type AiResult = { ok: true; question: string; text: string; sources: WebSource[]; web: string | null } | { ok: false; message: string } | null;
 
 const UUID = /^[0-9a-f-]{36}$/i;
 const TOP_AGENTS = 10;
@@ -24,7 +26,9 @@ const SYSTEM = [
   "GC = gross commission (total komisi). Angka uang dalam juta rupiah. Data tahun berjalan = Januari sampai bulan laporan; bulan terakhir bisa belum lengkap.",
   "Kecamatan adalah perkiraan dari teks alamat closing, bukan data resmi; sebut begitu kalau dipakai.",
   "Pakai hanya angka yang diberikan; jangan mengarang angka, nama, atau penyebab. Kalau menduga, tulis sebagai dugaan yang perlu dicek ke kantor.",
-  "Format: teks biasa tanpa Markdown (tanpa tanda bintang atau pagar), poin diawali tanda '-'. Maksimal 220 kata.",
+  "Kalau ada bagian 'Hasil web', itu konteks pasar dari internet, bukan data REMAX, dan bisa kedaluwarsa: pakai hanya yang relevan, akhiri kalimatnya dengan nomor sumber seperti [1], dan jangan campur angkanya dengan angka kantor.",
+  "Format wajib: judul bagian diawali '## ', isi berupa poin diawali '- ' (atau '1. ' bila berurutan). Urutan bagian: '## Ringkasan' (1-2 kalimat), '## Temuan dari data kantor', '## Konteks pasar dari web' (hanya bila ada hasil web yang relevan), '## Langkah berikutnya'. Kalau pertanyaan meminta susunan bernomor sendiri, pakai susunan itu sebagai judul bagian.",
+  "Tebalkan (**...**) hanya angka atau nama kunci. Tanpa tabel, tanpa blok kode, tanpa kalimat pembuka atau penutup. Maksimal 300 kata.",
 ].join(" ");
 
 export async function analyzeRapor(_: AiResult, fd: FormData): Promise<AiResult> {
@@ -69,8 +73,25 @@ export async function analyzeRapor(_: AiResult, fd: FormData): Promise<AiResult>
       kantor_sekota: sameKota.map((s) => ({ kantor: s.name, gc_tahun_juta: jt(s.gc), closing: s.count, agen_aktif: s.active })),
       kota_nasional: kotaSums(sums).slice(0, 15).map((k) => ({ kota: k.kota, kantor: k.offices, gc_tahun_juta: jt(k.gc), porsi_persen: pct(k.share), gc_per_agen_juta: jt(k.perAgent) })),
     };
-    const text = await askAi(SYSTEM, `Pertanyaan: ${question}\n\nData:\n${JSON.stringify(data)}`);
-    return { ok: true, question: isPreset(preset) ? PRESETS[preset][0] : free, text };
+    // Web search gagal tidak menggagalkan jawaban: AI tetap menjawab dari data kantor, alasannya ditampilkan.
+    let sources: WebSource[] = [], web: string | null = null;
+    if (fd.get("web") === "1" && searchConfigured()) {
+      if (!r.office.kota) web = "Pencarian web dilewati: kota kantor belum diisi.";
+      else {
+        const kec = areaSums(ytdLines).filter((a) => a.kecamatan !== UNKNOWN_AREA && a.kecamatan !== UNKNOWN_KEC).map((a) => a.kecamatan);
+        const query = webQuery(isPreset(preset) ? preset : "", free, r.office.kota, kec, year);
+        try {
+          sources = await searchWeb(query);
+          web = sources.length ? `Dicari di web: "${query}"` : `Tidak ada hasil web untuk "${query}".`;
+        } catch (e) {
+          console.error("[rapor-ai] search", e instanceof Error ? e.message : e);
+          web = "Pencarian web sedang tidak tersedia, jawaban hanya dari data kantor.";
+        }
+      }
+    }
+    const webPart = sources.length ? `\n\nHasil web (bukan data REMAX):\n${sourcesPrompt(sources)}` : "";
+    const text = await askAi(SYSTEM, `Pertanyaan: ${question}\n\nData kantor:\n${JSON.stringify(data)}${webPart}`);
+    return { ok: true, question: isPreset(preset) ? PRESETS[preset][0] : free, text, sources, web };
   } catch (e) {
     console.error("[rapor-ai]", e instanceof Error ? e.message : e);
     return { ok: false, message: e instanceof AiError ? e.message : AI_DOWN };

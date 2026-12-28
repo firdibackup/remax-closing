@@ -10,7 +10,7 @@ import { BULAN, Badge, Card, Kpi, PageHeader, Seg, btnCls, fmt, katLabel, rupiah
 import { loadYear, monthsOfYear } from "@/lib/closing/period-data";
 import { loadContacts, pickPrimary } from "@/lib/closing/contacts";
 import { waLink } from "@/lib/closing/phone";
-import { aiConfigured } from "@/lib/ai/ninerouter";
+import { aiConfigured, searchConfigured } from "@/lib/ai/ninerouter";
 import { areaSums, UNKNOWN_AREA, UNKNOWN_KEC } from "@/lib/kantor/area";
 import { loadRapor } from "@/lib/kantor/data";
 import { agentLines, composition, kotaSums, median, monthly, officeSums, rankOf, type AgentState, type Split } from "@/lib/kantor/rapor";
@@ -107,6 +107,12 @@ export default async function RaporKantorPage({ params, searchParams }: Props) {
           <PrintButton />
         </>}
       />
+
+      <Card className="mb-4 p-5">
+        <h2 className="mb-1 text-[15px] font-bold">Tanya AI</h2>
+        <p className="mb-3 mt-0 text-[12.5px] text-[var(--muted)]">Lewat 9router. Ke AI hanya dikirim angka ringkasan kantor, jumlah per kecamatan, dan nama panggilan agen, tanpa Agent ID, alamat, atau kontak. Pencarian web hanya memakai nama kota, kecamatan, dan tahun. Batas 3 pertanyaan per menit.</p>
+        <RaporAi office={id} year={year} month={month} enabled={aiConfigured()} web={searchConfigured()} />
+      </Card>
 
       <div className="mb-4 kpi-grid grid gap-3">
         <Kpi label={`GC ${BULAN[month - 1]}`} value={jt(gcMonth)} sub={month > 1 ? `${BULAN[month - 2]} ${jt(prev)}` : undefined} />
@@ -278,12 +284,6 @@ export default async function RaporKantorPage({ params, searchParams }: Props) {
             </tbody>
           </table></div>
         ) : <p className="m-0 p-5 text-[13px] text-[var(--muted)]">Belum ada closing tahun ini.</p>}
-      </Card>
-
-      <Card className="mb-4 p-5">
-        <h2 className="mb-1 text-[15px] font-bold">Tanya AI</h2>
-        <p className="mb-3 mt-0 text-[12.5px] text-[var(--muted)]">Lewat 9router. Yang dikirim hanya angka ringkasan kantor, jumlah per kecamatan, dan nama panggilan agen, tanpa Agent ID, alamat, atau kontak. Batas 3 pertanyaan per menit.</p>
-        <RaporAi office={id} year={year} month={month} enabled={aiConfigured()} />
       </Card>
 
       <p className="text-[12px] text-[var(--muted)]">GC = total komisi. Transaksi = baris closing per agen; cobroke sesama kantor dihitung untuk tiap agen. Agen aktif dari master (penempatan terakhir), bukan direktori Genius.</p>
